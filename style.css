@@ -4,84 +4,88 @@
   app.py lädt diese Datei einmal mit st.html(). Farben wie in .streamlit/config.toml.
   Achtung: keine spitzen Klammern in dieser Datei, auch nicht in Kommentaren. Streamlit hält
   sie für HTML-Tags und lädt dann das ganze CSS nicht.
+
+  Stil: Schweizer Grafik. Weiss, Schwarz und ein Rot; Linien statt Kästen, keine runden
+  Ecken, keine Schatten, alles linksbündig. Rot heisst: ausgewählt oder teurer als heute.
 */
 
 :root {
-  --papier: #f7f4ee;
-  --flaeche: #fffdf8;
-  --tinte: #22211e;
-  --grau: #8a857a;
-  --linie: #d9d2c3;
-  --gruen: #2f6b4f;
-  --terrakotta: #b5532a;
+  --weiss: #ffffff;
+  --schwarz: #111111;
+  --grau: #6b6b6b;
+  --linie: #d4d4d4;
+  --rot: #d52b1e;
 }
 
 /* Zahlen gleich breit, damit sie sauber untereinander stehen */
 .zahl, .tabelle td, .karte td { font-variant-numeric: tabular-nums; }
 
-/* ---------- Schrittanzeige oben ---------- */
-.schritte { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin: 0.25rem 0 1.75rem; }
-.schritt { display: flex; align-items: center; gap: 0.45rem; color: var(--grau); font-size: 0.95rem; }
-.schritt .nr {
-  width: 1.65rem; height: 1.65rem; border-radius: 50%; border: 1.5px solid var(--linie);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem;
+/* ---------- Überschriften von Streamlit ---------- */
+h1 { font-weight: 800 !important; letter-spacing: -0.03em; }
+h2 { font-weight: 800 !important; letter-spacing: -0.02em; }
+h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid var(--schwarz); padding-top: 0.75rem !important; margin-top: 1.25rem; }
+
+/* ---------- Schrittanzeige: vier Balken, der aktuelle rot ---------- */
+.schritte { display: flex; gap: 0.35rem; margin: 0.25rem 0 2.5rem; }
+.schritt {
+  flex: 1; border-top: 4px solid var(--linie); padding-top: 0.45rem;
+  color: var(--grau); font-size: 0.9rem;
 }
-.schritt.aktiv { color: var(--tinte); font-weight: 600; }
-.schritt.aktiv .nr { background: var(--gruen); border-color: var(--gruen); color: var(--papier); }
-.schritt.fertig { color: var(--gruen); }
-.schritt.fertig .nr { border-color: var(--gruen); }
-.verbindung { width: 2.5rem; height: 1.5px; background: var(--linie); }
+.schritt .nr { font-weight: 800; margin-right: 0.35rem; }
+.schritt.fertig { border-top-color: var(--schwarz); color: var(--schwarz); }
+.schritt.aktiv { border-top-color: var(--rot); color: var(--schwarz); font-weight: 600; }
 
 /* ---------- Referenz: heutiger Wohnort ---------- */
 .referenz {
-  border-left: 3px solid var(--tinte); padding: 0.5rem 0 0.5rem 0.9rem; margin: 0.5rem 0 1.25rem;
-  color: var(--tinte);
+  border-top: 1px solid var(--schwarz); border-bottom: 1px solid var(--linie);
+  padding: 0.55rem 0; margin: 0.5rem 0 1.75rem; color: var(--schwarz);
 }
-.referenz .titel { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--grau); }
+.referenz .titel { color: var(--grau); font-size: 0.85rem; }
 
-/* ---------- Karte einer Gemeinde (Bewerten) ---------- */
-.karte {
-  background: var(--flaeche); border: 1px solid var(--linie); border-radius: 6px;
-  padding: 0.9rem 1rem 0.6rem; margin-bottom: 0.4rem;
-}
-.karte.gefaellt { border-color: var(--gruen); box-shadow: inset 4px 0 0 var(--gruen); }
-.karte.gefaellt-nicht { border-color: var(--terrakotta); box-shadow: inset 4px 0 0 var(--terrakotta); }
-.karte .kopf { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
-.karte .name { font-family: "Source Serif 4", serif; font-size: 1.2rem; font-weight: 600; }
-.karte .kanton { color: var(--grau); font-size: 0.85rem; }
+/* ---------- Karte einer Gemeinde (Bewerten): oben ein dicker Strich, sonst nur Linien ---------- */
+.karte { border-top: 4px solid var(--schwarz); padding: 0.5rem 0 0.25rem; margin-bottom: 0.4rem; }
+.karte .kopf { display: flex; justify-content: space-between; align-items: baseline; padding: 0.2rem 0 0.55rem; }
+.karte .name { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.karte .kanton { color: var(--grau); font-size: 0.85rem; font-weight: 600; }
 .karte table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-.karte td { padding: 0.22rem 0; border-top: 1px solid #eee8dc; }
+.karte td { padding: 0.28rem 0; border-top: 1px solid var(--linie); }
 .karte td.wert { text-align: right; }
 .karte td.diff { text-align: right; width: 5.5rem; font-size: 0.85rem; }
-.karte tr.total td { font-weight: 600; border-top: 1px solid var(--linie); }
+.karte tr.total td { font-weight: 700; border-top: 2px solid var(--schwarz); }
 
-/* Unterschied zum heutigen Wohnort: grün = besser, terrakotta = schlechter */
-.besser { color: var(--gruen); }
-.schlechter { color: var(--terrakotta); }
+/* Gefällt: Kopf schwarz hinterlegt. Gefällt nicht: Karte blass. */
+.karte.gefaellt { padding-top: 0; }
+.karte.gefaellt .kopf { background: var(--schwarz); color: var(--weiss); padding: 0.4rem 0.6rem; margin-bottom: 0.3rem; }
+.karte.gefaellt .kanton { color: #bdbdbd; }
+.karte.gefaellt-nicht { opacity: 0.45; }
 
-/* ---------- Ergebnis-Box ---------- */
+/* Unterschied zum heutigen Wohnort: besser = schwarz und fett, teurer oder länger = rot */
+.besser { color: var(--schwarz); font-weight: 700; }
+.schlechter { color: var(--rot); }
+
+/* ---------- Ergebnis: grosse Zahl zwischen zwei Strichen ---------- */
 .ergebnis {
-  background: var(--flaeche); border: 1px solid var(--linie); border-top: 4px solid var(--gruen);
-  border-radius: 6px; padding: 1.2rem 1.4rem; margin: 0.5rem 0 1.5rem;
+  border-top: 6px solid var(--schwarz);
+  padding: 0.9rem 0 0.4rem; margin: 0.5rem 0 1rem;
 }
-.ergebnis .titel { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--grau); }
-.ergebnis .gross { font-family: "Source Serif 4", serif; font-size: 1.9rem; font-weight: 600; margin: 0.15rem 0 0.4rem; }
-.ergebnis .zusatz { color: var(--tinte); }
+.ergebnis .titel { color: var(--rot); font-weight: 700; font-size: 0.95rem; }
+.ergebnis .gross { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0.35rem 0 0.7rem; }
+.ergebnis .zusatz { max-width: 40rem; }
 
 /* ---------- Tabellen (Vergleich und Rangliste) ---------- */
 .tabelle { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin-bottom: 0.5rem; }
 .tabelle th {
-  text-align: right; font-weight: 500; color: var(--grau); font-size: 0.82rem;
-  border-bottom: 1.5px solid var(--tinte); padding: 0.4rem 0.6rem;
+  text-align: right; font-weight: 600; color: var(--grau); font-size: 0.82rem;
+  border-bottom: 2px solid var(--schwarz); padding: 0.4rem 0 0.4rem 0.75rem;
 }
-.tabelle td { text-align: right; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--linie); }
-.tabelle th:first-child, .tabelle td:first-child { text-align: left; }
-.tabelle tr.summe td { font-weight: 600; border-top: 1.5px solid var(--tinte); }
+.tabelle td { text-align: right; padding: 0.5rem 0 0.5rem 0.75rem; border-bottom: 1px solid var(--linie); }
+.tabelle th:first-child, .tabelle td:first-child { text-align: left; padding-left: 0; }
+.tabelle tr.summe td { font-weight: 700; border-top: 2px solid var(--schwarz); }
 .tabelle .klein { color: var(--grau); font-size: 0.82rem; }
 
-/* «Gefällt nicht» ausgewählt: terrakotta statt grün (Streamlit gibt jedem Knopf die Klasse st-key- plus seinen key) */
-[class*="st-key-nein_"] button[kind="primary"] { background: var(--terrakotta); border-color: var(--terrakotta); }
-
-/* Rangliste: Platz und Gemeinde links, Zahlen rechts */
+/* Rangliste: grosse Platznummer, Gemeinde linksbündig */
 .rangliste th:nth-child(2), .rangliste td:nth-child(2) { text-align: left; }
-.rangliste td:first-child { color: var(--grau); width: 2rem; }
+.rangliste td:first-child { font-weight: 800; width: 2rem; }
+
+/* «Gefällt nicht» ausgewählt: schwarz statt rot (Streamlit gibt jedem Knopf die Klasse st-key- plus seinen key) */
+[class*="st-key-nein_"] button[kind="primary"] { background: var(--schwarz); border-color: var(--schwarz); }

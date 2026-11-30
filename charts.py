@@ -4,7 +4,7 @@ charts.py – Grafiken des Wohnort-Finders (Arbeitspaket 4).
 Verantwortlich: Ivan
 KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
 (Branch WF-5.6-Umbau). Am 25.11.2026 (Branch WF-5.7): Farben und Schrift ans Design
-der App angepasst, Gewichte-Grafik mit Richtung.
+der App angepasst, Gewichte-Grafik mit Richtung. Am 30.11.2026: Farben Schweizer Grafik.
 
 Alle Grafiken mit matplotlib. Jede Funktion gibt eine Figur zurück,
 app.py zeigt sie mit st.pyplot() an. Die Karte macht app.py direkt mit st.map().
@@ -12,16 +12,16 @@ app.py zeigt sie mit st.pyplot() an. Die Karte macht app.py direkt mit st.map().
 
 import matplotlib.pyplot as plt
 
-# --- Farben: dieselben wie in .streamlit/config.toml und style.css ---
-PAPIER = "#f7f4ee"       # Hintergrund
-TINTE = "#22211e"        # Schrift
-GRAU = "#8a857a"         # Achsen und Nebensachen
-LINIE = "#d9d2c3"        # Gitterlinien
-FARBE_ALLE = "#cfc8b8"   # alle Gemeinden (zurückhaltend)
-FARBE_TOP = "#2f6b4f"    # deine Top-Gemeinden (Waldgrün)
+# --- Farben: dieselben wie in .streamlit/config.toml und style.css (Schweizer Grafik) ---
+PAPIER = "#ffffff"       # Hintergrund
+TINTE = "#111111"        # Schrift
+GRAU = "#6b6b6b"         # Achsen und Nebensachen
+LINIE = "#e0e0e0"        # Gitterlinien
+FARBE_ALLE = "#c8c8c8"   # alle Gemeinden (zurückhaltend)
+FARBE_TOP = "#d52b1e"    # deine Top-Gemeinden (Rot)
 FARBE_HEUTE = TINTE      # heutiger Wohnort
-# Kostenteile: drei gut unterscheidbare Farben (auch bei Farbsehschwäche geprüft)
-FARBEN_KOSTEN = {"Steuern": "#1e8058", "Miete": "#bd8a2f", "Pendeln": "#a04673"}
+# Kostenteile: Schwarz, Grau und Rot sind auch bei Farbsehschwäche gut zu unterscheidbar (Helligkeit)
+FARBEN_KOSTEN = {"Steuern": "#111111", "Miete": "#9a9a9a", "Pendeln": "#d52b1e"}
 
 
 def stil():
@@ -160,7 +160,7 @@ def gewichte_chart(gewichte):
         prozent.append(g["prozent"])
 
     fig, ax = plt.subplots(figsize=(7, 2.2))
-    ax.barh(texte, prozent, color=FARBE_TOP, height=0.55)
+    ax.barh(texte, prozent, color=TINTE, height=0.55)
     for i in range(len(texte)):
         ax.text(prozent[i] + 1.5, i, f"{prozent[i]} %", va="center", fontsize=10)
     ax.set_xlim(0, 110)
