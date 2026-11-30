@@ -1,7 +1,5 @@
 """
-charts.py – Grafiken des Wohnort-Finders (Arbeitspaket 4).
-
-Verantwortlich: Ivan
+charts.py Grafiken des Wohnort-Finders (Arbeitspaket 4)
 KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 Farben und Gestaltung passen zum Design der App, das teilweise mit Claude entstand.
 

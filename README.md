@@ -80,7 +80,7 @@ Vor dem Training werden die Merkmale standardisiert (`StandardScaler`), damit Fr
 
 ## Einsatz von GenAI
 
-_Welche Tools, wofür, was wir selbst geprüft haben. Der KI-generierte Code ist in jeder Datei oben gekennzeichnet._
+_Welche Tools, wofür, was wir selbst geprüft haben. Der KI-generierte Code ist in jeder Datei oben gekennzeichnet.
 
 ## Team
 

@@ -1,17 +1,5 @@
 """
-steuern_laden.py – lädt die Steuerbelastung aller Gemeinden vom ESTV-Steuerrechner (einmalig).
-
-Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
-Claude hat uns geholfen, die Schnittstelle der ESTV zu finden.
-
-Die ESTV hat keine offizielle API. Wir nutzen die Schnittstelle, mit der die Webseite
-swisstaxcalculator.estv.admin.ch selbst ihre Karte füllt. Die Felder in «anfrage»
-sind dieselben, die die Webseite beim geografischen Vergleich sendet.
-Darum läuft das Skript nur einmal beim Aufbau der Daten und nie live in der App.
-Ergebnis: data/raw/steuern_2026.csv (liegt schon im Projekt, muss nicht neu geladen werden).
-
-Ausführen im Projektordner:  python scripts/steuern_laden.py
+steuern_laden.py lädt die Steuerbelastung aller Gemeinden vom ESTV-Steuerrechner (einmalig)
 """
 
 import time
@@ -35,9 +23,9 @@ PAUSE_SEK = 2  # inoffizielle Schnittstelle, darum bewusst langsam abfragen
 
 def abfragen(haushalt_nr, einkommen):
     """Steuerbelastung aller Gemeinden für einen Haushaltstyp und ein Einkommen."""
-    # Felder wie die Webseite sie beim geografischen Vergleich sendet.
-    # confession 5 = keine Konfession, also ohne Kirchensteuer.
-    # Pro Abfrage ist nur ein Einkommen möglich, mehrere führen zu einem Serverfehler.
+    # Felder wie die Webseite sie beim geografischen Vergleich sendet
+    # confession 5 = keine Konfession, also ohne Kirchensteuer
+    # Pro Abfrage ist nur ein Einkommen möglich, mehrere führen zu einem Serverfehler
     anfrage = {
         "massExportModelId": haushalt_nr,
         "belastungsVergleich": 2,

@@ -1,13 +1,7 @@
 """
-app.py – Streamlit-Oberfläche des Wohnort-Finders (Arbeitspaket 5).
-
-Verantwortlich: Ivan
+app.py Streamlit-Oberfläche des Wohnort-Finders (Arbeitspaket 5)
 KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
-Die HTML-Bausteine (Schrittanzeige, Karten, Tabellen) und ihr Design in style.css
-hat Ivan gestaltet; Claude wurde dafür teilweise genutzt.
-
-Starten (im Projektordner, mit aktivierter Umgebung):
-    streamlit run app.py
+Die HTML-Bausteine (Schrittanzeige, Karten, Tabellen) und ihr Design in style.css -> Claude wurde dafür teilweise genutzt.
 
 Ablauf in vier Schritten:
 1. Deine Situation:  Einkommen, Haushalt, Wohnung, heutiger Wohnort, Arbeitsort
@@ -16,7 +10,7 @@ Ablauf in vier Schritten:
 4. Ergebnis:         Rangliste, Grafiken und Karte
 
 Wichtig zu Streamlit: Bei jedem Klick läuft diese ganze Datei von oben nach unten neu.
-Was wir uns merken müssen (Schritt, Eingaben, Ergebnisse, Modell), steht darum in st.session_state.
+Was wir uns merken müssen (Schritt, Eingaben, Ergebnisse, Modell), steht darum in st.session_state
 """
 
 from pathlib import Path
@@ -53,9 +47,7 @@ CSS = (Path(__file__).parent / "style.css").read_text(encoding="utf-8")
 st.html(f"<style>{CSS}</style>")
 
 
-# ---------------------------------------------------------------------------
 # Hilfsfunktionen
-# ---------------------------------------------------------------------------
 def gehe_zu(schritt):
     """Wechselt zu einem anderen Schritt und lädt die Seite neu."""
     st.session_state["schritt"] = schritt
@@ -177,9 +169,8 @@ def rangliste_berechnen(df, eingaben, modell):
     return kandidaten.sort_values(["passt", "gesamtkosten"], ascending=[False, True])
 
 
-# ---------------------------------------------------------------------------
+
 # Start: Daten laden, Zustand vorbereiten, Titel
-# ---------------------------------------------------------------------------
 gemeinden = get_municipalities()
 # Dictionary BFS-Nummer -> Gemeindename, z. B. 261 -> "Zürich"
 namen = {}
@@ -203,9 +194,7 @@ if schritt == 1:
 schritte_anzeigen(schritt)
 
 
-# ---------------------------------------------------------------------------
 # Seite «Situation» (schritt == 1)
-# ---------------------------------------------------------------------------
 if schritt == 1:
     st.header("Deine Situation")
     with st.form("situation", border=False):
@@ -230,9 +219,7 @@ if schritt == 1:
             gehe_zu(2)
 
 
-# ---------------------------------------------------------------------------
 # Seite «Arbeitsweg» (schritt == 2): Eingaben, danach alles berechnen
-# ---------------------------------------------------------------------------
 elif schritt == 2:
     st.header("Dein Arbeitsweg")
     st.caption(f"Arbeitsort: {e['ort'][2]}")
@@ -279,9 +266,7 @@ elif schritt == 2:
         gehe_zu(3)
 
 
-# ---------------------------------------------------------------------------
 # Seite «Bewerten» (schritt == 3): liefert die Trainingsdaten für das Modell
-# ---------------------------------------------------------------------------
 elif schritt == 3:
     df = st.session_state["df"]
     bewertungen = st.session_state["bewertungen"]   # Dictionary bfs_nr -> 1 (gefällt) oder 0
@@ -329,9 +314,7 @@ elif schritt == 3:
         gehe_zu(4)
 
 
-# ---------------------------------------------------------------------------
 # Seite «Ergebnis» (schritt == 4)
-# ---------------------------------------------------------------------------
 else:
     df = st.session_state["df"]
     modell = st.session_state["modell"]

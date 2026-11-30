@@ -1,13 +1,10 @@
 /*
   style.css – Aussehen der eigenen HTML-Bausteine in app.py (Arbeitspaket 4/5).
-  Verantwortlich: Ivan. KI-Hinweis: Das Design hat Ivan gestaltet; Claude (Anthropic) wurde
+ KI-Hinweis: Das Design hat Ivan gestaltet; Claude (Anthropic) wurde
   teilweise genutzt, für Entwürfe und einzelne CSS-Regeln.
   app.py lädt diese Datei einmal mit st.html(). Farben wie in .streamlit/config.toml.
   Achtung: keine spitzen Klammern in dieser Datei, auch nicht in Kommentaren. Streamlit hält
   sie für HTML-Tags und lädt dann das ganze CSS nicht.
-
-  Stil: Schweizer Grafik. Weiss, Schwarz und ein Rot; Linien statt Kästen, keine runden
-  Ecken, keine Schatten, alles linksbündig. Rot heisst: ausgewählt oder teurer als heute.
 */
 
 :root {

@@ -1,8 +1,5 @@
 """
-data.py – Zugriff auf die Datenbank und feste Kostenwerte (Arbeitspaket 1).
-
-Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+data.py  Zugriff auf die Datenbank und feste Kostenwerte (Arbeitspaket 1)
 
 Die Daten liegen in der SQLite-Datenbank data/wohnort.db (gebaut von scripts/build_db.py).
 Wir lesen sie wie in Übung 7: Verbindung mit sqlite3, Abfrage mit pd.read_sql und SELECT.

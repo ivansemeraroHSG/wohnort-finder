@@ -1,17 +1,5 @@
 """
-build_db.py – baut die SQLite-Datenbank data/wohnort.db aus den Rohdaten in data/raw/.
-
-Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
-
-Ausführen im Projektordner:  python scripts/build_db.py
-Vorher muss scripts/grenzen_aufbereiten.py gelaufen sein (für die Koordinaten).
-Die Datenbank wird bei jedem Lauf komplett neu gebaut.
-
-Tabellen in der Datenbank (alle verknüpft über bfs_nr):
-- gemeinden: bfs_nr, name, kanton, lat, lon
-- steuern:   bfs_nr, haushalt, einkommen, steuer_chf
-- mieten:    bfs_nr, zimmer, miete_chf
+build_db.py baut die SQLite-Datenbank data/wohnort.db aus den Rohdaten in data/raw/
 """
 
 import json

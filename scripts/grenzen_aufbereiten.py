@@ -1,18 +1,5 @@
 """
-grenzen_aufbereiten.py – passt die BFS-Gemeindegrenzen (Stand 1.1.2025) an die Gemeinden 2026 an.
-
-Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
-
-Die Grenzen-Datei des BFS ist von 2025, unsere Gemeindeliste von 2026.
-Dazwischen haben einige Gemeinden fusioniert. Dieses Skript gibt den Flächen der alten
-Gemeinden die neue BFS-Nummer. build_db.py berechnet daraus die Koordinaten jeder Gemeinde.
-
-Ausführen im Projektordner:  python scripts/grenzen_aufbereiten.py
-Ergebnis: data/gemeindegrenzen_2026.geojson
-
-GeoJSON ist ein Textformat für Karten. Python liest es mit json.load() als Dictionary ein,
-genau wie die Antworten der APIs in Übung 6 und 7.
+grenzen_aufbereiten.py passt die BFS-Gemeindegrenzen (Stand 1.1.2025) an die Gemeinden 2026 an
 """
 
 import json
@@ -49,8 +36,8 @@ FUSIONEN = {
 with open(QUELLE, encoding="utf-8") as datei:
     grenzen_2025 = json.load(datei)
 
-# Alle Flächen pro Gemeinde 2026 sammeln (Dictionary: neue BFS-Nummer -> Liste von Flächen).
-# Bei einer Fusion landen die Flächen mehrerer alter Gemeinden bei derselben neuen Nummer.
+# Alle Flächen pro Gemeinde 2026 sammeln (Dictionary: neue BFS-Nummer -> Liste von Flächen)
+# Bei einer Fusion landen die Flächen mehrerer alter Gemeinden bei derselben neuen Nummer
 flaechen = {}
 for gemeinde in grenzen_2025["features"]:
     alte_nr = gemeinde["properties"]["GDENR"]
@@ -61,8 +48,8 @@ for gemeinde in grenzen_2025["features"]:
     if neue_nr not in flaechen:
         flaechen[neue_nr] = []
 
-    # Eine Gemeinde ist ein «Polygon» (eine Fläche) oder ein «MultiPolygon» (mehrere Flächen).
-    # Wir speichern immer eine Liste von Flächen.
+    # Eine Gemeinde ist ein «Polygon» (eine Fläche) oder ein «MultiPolygon» (mehrere Flächen)
+    # Wir speichern immer eine Liste von Flächen
     geometrie = gemeinde["geometry"]
     if geometrie["type"] == "Polygon":
         flaechen[neue_nr].append(geometrie["coordinates"])

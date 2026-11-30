@@ -1,20 +1,17 @@
 """
-model.py – Machine Learning (Arbeitspaket 3).
-
-Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+model.py Machine Learning (Arbeitspaket 3).
 
 Zwei Modelle mit scikit-learn (wie in Übung 5: Daten vorbereiten, Lernart wählen, trainieren):
 
 1. Clustering mit k-means (ohne Labels):
-   Teilt die Gemeinden in 10 Gruppen ein, z. B. «günstig und weit» oder «teuer und nah».
+   Teilt die Gemeinden in 10 Gruppen ein, z. B. «günstig und weit» oder «teuer und nah»
    Aus jeder Gruppe zeigen wir der Nutzerin eine Gemeinde zum Bewerten. So bewertet
-   sie möglichst unterschiedliche Gemeinden.
+   sie möglichst unterschiedliche Gemeinden
 
 2. Klassifikation mit logistischer Regression (mit Labels):
-   Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0).
+   Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0)
    Das Modell lernt daraus, welche Merkmale ihr wichtig sind, und sagt für alle
-   anderen Gemeinden voraus, wie wahrscheinlich sie ihr gefallen.
+   anderen Gemeinden voraus, wie wahrscheinlich sie ihr gefallen
 """
 
 from sklearn.cluster import KMeans

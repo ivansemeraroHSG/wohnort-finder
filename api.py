@@ -1,8 +1,5 @@
 """
-api.py – Arbeitsort und Pendeln: Koordinaten, Pendelzeiten und Pendelkosten (Arbeitspaket 2).
-
-Verantwortlich: Gregor Weber
-KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+api.py Arbeitsort und Pendeln: Koordinaten, Pendelzeiten und Pendelkosten (Arbeitspaket 2)
 Die Abfrage bei openrouteservice haben wir selbst umgesetzt.
 
 Genutzte APIs (alle kostenlos):
@@ -10,7 +7,7 @@ Genutzte APIs (alle kostenlos):
 - transport.opendata.ch:   ÖV-Verbindungen (GET, wie in Übung 7)
 - openrouteservice:        Fahrzeit mit Auto und Velo (POST, braucht einen Schlüssel).
   Der Schlüssel steht lokal in .streamlit/secrets.toml, online in den Einstellungen
-  von Streamlit Cloud (st.secrets, wie in der Streamlit-Demo von Übung 7).
+  von Streamlit Cloud (st.secrets, wie in der Streamlit-Demo von Übung 7
 """
 
 import math
@@ -108,7 +105,7 @@ def geocode(adresse):
 def haversine_km(lat1, lon1, lat2, lon2):
     """Luftlinie in km zwischen zwei Punkten (Haversine-Formel, de.wikipedia.org/wiki/Haversine-Formel)."""
     # Die Erde ist eine Kugel, darum reicht Pythagoras nicht.
-    # math.sin und math.cos rechnen in Radiant, nicht in Grad.
+    # clau.sin und math.cos rechnen in Radiant, nicht in Grad.
     lat1 = math.radians(lat1)
     lon1 = math.radians(lon1)
     lat2 = math.radians(lat2)
