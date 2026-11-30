@@ -4,7 +4,8 @@ app.py – Streamlit-Oberfläche des Wohnort-Finders (Arbeitspaket 5).
 Verantwortlich: Ivan
 KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
 (Branch WF-5.6-Umbau). Am 25.11.2026 mit Claude ergänzt (Branch WF-5.7): Ablauf in
-vier Schritten, Karten zum Bewerten, alle Verkehrsmittel. Design (style.css): Ivan.
+vier Schritten, Karten zum Bewerten, alle Verkehrsmittel. Design (style.css): Ivan;
+am 30.11.2026 auf Schweizer Grafik umgestellt.
 
 Starten (im Projektordner, mit aktivierter Umgebung):
     streamlit run app.py
@@ -63,17 +64,18 @@ def gehe_zu(schritt):
 
 
 def schritte_anzeigen(aktuell):
-    """Schrittanzeige oben: erledigte Schritte mit Häkchen, der aktuelle gefüllt."""
+    """Schrittanzeige oben: vier Balken; erledigte schwarz, der aktuelle rot, spätere grau."""
     teile = []
     for nr in range(1, len(SCHRITTE) + 1):
         titel = SCHRITTE[nr - 1]
         if nr < aktuell:
-            teile.append(f'<span class="schritt fertig"><span class="nr">&#10003;</span>{titel}</span>')
+            klasse = "schritt fertig"
         elif nr == aktuell:
-            teile.append(f'<span class="schritt aktiv"><span class="nr">{nr}</span>{titel}</span>')
+            klasse = "schritt aktiv"
         else:
-            teile.append(f'<span class="schritt"><span class="nr">{nr}</span>{titel}</span>')
-    st.html('<div class="schritte">' + '<span class="verbindung"></span>'.join(teile) + "</div>")
+            klasse = "schritt"
+        teile.append(f'<span class="{klasse}"><span class="nr">{nr}</span>{titel}</span>')
+    st.html('<div class="schritte">' + "".join(teile) + "</div>")
 
 
 def unterschied(neu, heute, einheit):
@@ -395,7 +397,7 @@ else:
             if g["prozent"] > wichtigstes["prozent"]:
                 wichtigstes = g
         st.write(f"Aus deinen {len(st.session_state['bewertungen'])} Bewertungen hat die logistische Regression "
-                 f"gelernt: Am wichtigsten ist dir **{wichtigstes['text'].lower()}**. Die Prozente zeigen, "
+                 f"gelernt: Am wichtigsten ist dir **{wichtigstes['text'][0].lower() + wichtigstes['text'][1:]}**. Die Prozente zeigen, "
                  "wie stark jedes Merkmal deine Bewertungen erklärt.")
         st.pyplot(gewichte_chart(gelernt))
 
@@ -432,14 +434,14 @@ else:
         plaetze.append(f"{platz + 1} {namen[top5_nrs[platz]]}")
     st.caption(" · ".join(plaetze) + f" · Stern: {heute['name']} (heute)")
 
-    # --- Karte mit st.map: Top 10 grün, heutiger Wohnort schwarz, Arbeitsort terrakotta ---
+    # --- Karte mit st.map: Top 10 rot, heutiger Wohnort schwarz, Arbeitsort grau ---
     st.subheader("Wo liegen deine Top 10?")
     breiten = list(top["lat"]) + [heute["lat"], e["ort"][0]]
     laengen = list(top["lon"]) + [heute["lon"], e["ort"][1]]
-    farben = ["#2f6b4f"] * len(top) + ["#22211e", "#b5532a"]
+    farben = ["#d52b1e"] * len(top) + ["#111111", "#6b6b6b"]
     karte = pd.DataFrame({"lat": breiten, "lon": laengen, "farbe": farben})
     st.map(karte, latitude="lat", longitude="lon", color="farbe", size=700)
-    st.caption("Grün: deine Top 10 · Schwarz: heutiger Wohnort · Terrakotta: Arbeitsort")
+    st.caption("Rot: deine Top 10 · Schwarz: heutiger Wohnort · Grau: Arbeitsort")
 
     zurueck_spalte, neu_spalte = st.columns(2)
     if zurueck_spalte.button("Nochmals bewerten", icon=":material/arrow_back:"):

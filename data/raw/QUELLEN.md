@@ -9,8 +9,6 @@ Stand der Downloads: 20.11.2026
 | mieten_pro_kanton.xlsx | Durchschnittliche Monatsmiete nach Zimmerzahl und Kanton (T 09.03.03.01) | BFS, Strukturerhebung | https://statistik.admin.ch/de/asset/36398431 | Daten bis 2024, publiziert 05.03.2026 |
 | mieten_pro_gemeindetyp.xlsx | Durchschnittliche Monatsmiete nach Zimmerzahl und Gemeindetyp (T 09.03.03.16) | BFS, Strukturerhebung | https://statistik.admin.ch/de/asset/36398494 | Daten bis 2024, publiziert 05.03.2026 |
 | gemeindegrenzen/Communes_K4_20250101_4326.geojson | Gemeindegrenzen, generalisiert (K4), WGS84 | BFS, Generalisierte Gemeindegrenzen | https://statistik.admin.ch/en/asset/34367751 | 01.01.2025 |
-| gemeindegrenzen/Lacs_K4_20250101_4326.geojson | Seen für die Karte | BFS, Generalisierte Gemeindegrenzen | https://statistik.admin.ch/en/asset/34367751 | 01.01.2025 |
-| LIESMICH.txt | Hinweis zum Ordner (keine Daten) | – | – | – |
 
 ## Einstellungen Steuerdaten
 
