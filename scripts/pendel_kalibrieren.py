@@ -11,7 +11,7 @@ gewollt, siehe Kommentar in api.py.
 Muss nur einmal laufen. Ausführen (im Projektordner, Umgebung aktiv):
     python scripts/pendel_kalibrieren.py
 
-KI-Hinweis: Erstellt mit Unterstützung von Claude (Anthropic), selbst geprüft und getestet.
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 """
 
 import sys

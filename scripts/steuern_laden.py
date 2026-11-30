@@ -2,8 +2,8 @@
 steuern_laden.py – lädt die Steuerbelastung aller Gemeinden vom ESTV-Steuerrechner (einmalig).
 
 Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt; Kommentare am 24.11.2026 mit Claude ergänzt
-(Branch WF-5.6-Umbau).
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+Claude hat uns geholfen, die Schnittstelle der ESTV zu finden.
 
 Die ESTV hat keine offizielle API. Wir nutzen die Schnittstelle, mit der die Webseite
 swisstaxcalculator.estv.admin.ch selbst ihre Karte füllt. Die Felder in «anfrage»

@@ -2,9 +2,7 @@
 model.py – Machine Learning (Arbeitspaket 3).
 
 Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau). Am 25.11.2026 (Branch WF-5.7): typischste Gemeinde pro Gruppe,
-Richtung der Gewichte.
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 
 Zwei Modelle mit scikit-learn (wie in Übung 5: Daten vorbereiten, Lernart wählen, trainieren):
 
@@ -127,7 +125,7 @@ def gewichte(modell):
     for wert in koeffizienten:
         summe = summe + abs(wert)
 
-    resultat = []
+    liste = []
     for i in range(len(MERKMALE)):
         merkmal = MERKMALE[i]
         if summe == 0:
@@ -138,5 +136,5 @@ def gewichte(modell):
             text = RICHTUNG_TEXT[merkmal][0]   # weniger gefällt besser
         else:
             text = RICHTUNG_TEXT[merkmal][1]   # mehr gefällt besser
-        resultat.append({"merkmal": MERKMAL_TEXT[merkmal], "prozent": prozent, "text": text})
-    return resultat
+        liste.append({"merkmal": MERKMAL_TEXT[merkmal], "prozent": prozent, "text": text})
+    return liste

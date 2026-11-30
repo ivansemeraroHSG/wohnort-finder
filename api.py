@@ -2,10 +2,8 @@
 api.py – Arbeitsort und Pendeln: Koordinaten, Pendelzeiten und Pendelkosten (Arbeitspaket 2).
 
 Verantwortlich: Gregor Weber
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau). openrouteservice-Abfrage: umgesetzt im Team, mit Claude kommentiert.
-Am 25.11.2026 mit Claude ergänzt (Branch WF-5.7): alle Verkehrsmittel vergleichen,
-Abo-Wahl, Weg zur Haltestelle, echte ÖV-Zeiten für die Gemeinden, die man in der App sieht.
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+Die Abfrage bei openrouteservice haben wir selbst umgesetzt.
 
 Genutzte APIs (alle kostenlos):
 - swisstopo SearchServer:  Adresse -> Koordinaten (GET, wie in Übung 6/7)
@@ -49,9 +47,9 @@ MAX_ABSTAND_KM = 15
 
 # --- Schätzung, wenn wir keine echte Zeit haben ---
 # ÖV-Minuten = PENDEL_A + PENDEL_B × km Luftlinie.
-# Die Werte hat das Team am 20.11.2026 aus echten ÖV-Verbindungen bestimmt (früheres
-# Skript scripts/pendel_kalibrieren.py). Die Formel gibt eher zu kurze Zeiten; darum
-# fragen wir die nahen Gemeinden live ab.
+# Die Werte stammen aus scripts/pendel_kalibrieren.py (lineare Regression über echte
+# ÖV-Verbindungen, 20.11.2026). Die Formel gibt eher zu kurze Zeiten; darum fragen wir
+# die Gemeinden, die man in der App sieht, live ab.
 PENDEL_A = 7.5     # Minuten fix: zur Haltestelle gehen, warten
 PENDEL_B = 0.76    # Minuten pro km Luftlinie
 # Strassen sind länger als die Luftlinie: Strassen-km = Luftlinie × 1.35
@@ -87,14 +85,14 @@ def geocode(adresse):
 
     # swisstopo liefert den besten Treffer zuerst. Betriebspunkte überspringen wir.
     attrs = treffer[0]["attrs"]
-    for resultat in treffer:
-        detail = resultat["attrs"].get("detail", "")
+    for eintrag in treffer:
+        detail = eintrag["attrs"].get("detail", "")
         ist_haltestelle = True
         for wort in KEINE_HALTESTELLE:
             if wort in detail:
                 ist_haltestelle = False
         if ist_haltestelle:
-            attrs = resultat["attrs"]
+            attrs = eintrag["attrs"]
             break
 
     # Der Name enthält HTML wie <b>Zürich</b> <i>train</i>: <i>…</i> ganz weg, <b> und </b> weg
@@ -178,7 +176,6 @@ def live_oev_minuten(gemeinde_name, gemeinde_lat, gemeinde_lon, ziel):
         if abstand > MAX_ABSTAND_KM:
             return KEINE_VERBINDUNG
 
-    # Die schnellste der Verbindungen suchen
     schnellste = None
     for verbindung in verbindungen:
         minuten = dauer_in_minuten(verbindung["duration"])
@@ -202,21 +199,21 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
 
     Rückgabe: DataFrame mit bfs_nr, km, pendel_min, geschaetzt
     """
-    # Schritt 1: Luftlinie und Schätzung für alle Gemeinden (ohne Internet, sehr schnell)
+    # Zuerst bekommt jede Gemeinde eine Schätzung; dafür braucht es kein Internet.
     luftlinie = []
     for lat, lon in zip(gemeinden["lat"], gemeinden["lon"]):
         luftlinie.append(haversine_km(ziel_lat, ziel_lon, lat, lon))
-    resultat = pd.DataFrame()
-    resultat["bfs_nr"] = gemeinden["bfs_nr"]
-    resultat["name"] = gemeinden["name"]
-    resultat["lat"] = gemeinden["lat"]
-    resultat["lon"] = gemeinden["lon"]
-    resultat["luftlinie"] = luftlinie
-    resultat["km"] = (resultat["luftlinie"] * UMWEG).round(1)   # Strecken-km fürs Abo (Näherung)
-    resultat["pendel_min"] = (PENDEL_A + PENDEL_B * resultat["luftlinie"]).round()
-    resultat["geschaetzt"] = True
+    zeiten = pd.DataFrame()
+    zeiten["bfs_nr"] = gemeinden["bfs_nr"]
+    zeiten["name"] = gemeinden["name"]
+    zeiten["lat"] = gemeinden["lat"]
+    zeiten["lon"] = gemeinden["lon"]
+    zeiten["luftlinie"] = luftlinie
+    zeiten["km"] = (zeiten["luftlinie"] * UMWEG).round(1)   # Strecken-km fürs Abo (Näherung)
+    zeiten["pendel_min"] = (PENDEL_A + PENDEL_B * zeiten["luftlinie"]).round()
+    zeiten["geschaetzt"] = True
 
-    # Schritt 2: Bekannte Zeiten aus dem Cache lesen (als Dictionary bfs_nr -> minuten)
+    # Zeiten, die schon im Cache stehen (bfs_nr -> Minuten)
     ziel = f"{ziel_lat:.4f},{ziel_lon:.4f}"
     con = get_cache_connection()
     cache = pd.read_sql("SELECT bfs_nr, minuten FROM oev_zeiten WHERE ziel = ?", con, params=(ziel,))
@@ -224,10 +221,10 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
     for bfs_nr, minuten in zip(cache["bfs_nr"], cache["minuten"]):
         bekannt[bfs_nr] = minuten
 
-    # Schritt 3: Die nächsten Gemeinden und die extra_nrs live abfragen, wenn sie noch nicht im Cache sind
-    naechste = resultat.sort_values("luftlinie").head(ANZAHL_LIVE)
+    # Live fragen wir nur, was noch nicht im Cache steht: die nächsten Gemeinden und extra_nrs
+    naechste = zeiten.sort_values("luftlinie").head(ANZAHL_LIVE)
     if extra_nrs is not None:
-        extra = resultat[resultat["bfs_nr"].isin(extra_nrs)]
+        extra = zeiten[zeiten["bfs_nr"].isin(extra_nrs)]
         naechste = pd.concat([naechste, extra]).drop_duplicates("bfs_nr")
     fehler_hintereinander = 0
     erledigt = 0
@@ -250,14 +247,14 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
             fortschritt.progress(erledigt / len(naechste))
     con.close()
 
-    # Schritt 4: Schätzungen durch echte Zeiten ersetzen
-    for index in resultat.index:
-        bfs_nr = resultat.loc[index, "bfs_nr"]
+    # Bei KEINE_VERBINDUNG bleibt die Schätzung stehen
+    for index in zeiten.index:
+        bfs_nr = zeiten.loc[index, "bfs_nr"]
         if bfs_nr in bekannt and bekannt[bfs_nr] != KEINE_VERBINDUNG:
-            resultat.loc[index, "pendel_min"] = bekannt[bfs_nr] + ZUGANG_MIN
-            resultat.loc[index, "geschaetzt"] = False
+            zeiten.loc[index, "pendel_min"] = bekannt[bfs_nr] + ZUGANG_MIN
+            zeiten.loc[index, "geschaetzt"] = False
 
-    return resultat[["bfs_nr", "km", "pendel_min", "geschaetzt"]]
+    return zeiten[["bfs_nr", "km", "pendel_min", "geschaetzt"]]
 
 
 def ors_schluessel():
@@ -284,7 +281,6 @@ def ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel):
     for lat, lon in zip(kandidaten["lat"], kandidaten["lon"]):
         orte.append([lon, lat])
 
-    # Was wir wissen wollen, als Dictionary (wird als JSON geschickt)
     anfrage = {}
     anfrage["locations"] = orte
     anfrage["sources"] = list(range(1, len(orte)))   # Start: alle Gemeinden
@@ -303,10 +299,10 @@ def ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel):
     if r.status_code != 200:
         return None
 
-    # Antwort: pro Gemeinde eine Liste mit genau einem Wert (wir haben nur ein Ziel)
-    daten = r.json()
+    # Pro Gemeinde eine Liste mit genau einem Wert, weil es nur ein Ziel gibt
+    antwort = r.json()
     zeilen = []
-    for bfs_nr, dauer, distanz in zip(kandidaten["bfs_nr"], daten["durations"], daten["distances"]):
+    for bfs_nr, dauer, distanz in zip(kandidaten["bfs_nr"], antwort["durations"], antwort["distances"]):
         if dauer[0] is not None:   # None = keine Route gefunden, z. B. autofreie Gemeinde
             zeilen.append({"bfs_nr": int(bfs_nr), "minuten": dauer[0] / 60, "km": distanz[0]})
     if len(zeilen) == 0:
@@ -324,28 +320,28 @@ def route_zeiten(ziel_lat, ziel_lon, gemeinden, verkehrsmittel):
 
     Rückgabe: DataFrame mit bfs_nr, km, pendel_min, geschaetzt
     """
-    # Schritt 1: Schätzung aus der Luftlinie für alle Gemeinden
+    # Schätzung aus der Luftlinie, falls openrouteservice nicht antwortet
     luftlinie = []
     for lat, lon in zip(gemeinden["lat"], gemeinden["lon"]):
         luftlinie.append(haversine_km(ziel_lat, ziel_lon, lat, lon))
-    resultat = pd.DataFrame()
-    resultat["bfs_nr"] = gemeinden["bfs_nr"]
-    resultat["lat"] = gemeinden["lat"]
-    resultat["lon"] = gemeinden["lon"]
-    resultat["luftlinie"] = luftlinie
-    resultat["km"] = (resultat["luftlinie"] * UMWEG).round(1)
-    resultat["pendel_min"] = (resultat["km"] / TEMPO_KMH[verkehrsmittel] * 60).round()
-    resultat["geschaetzt"] = True
+    zeiten = pd.DataFrame()
+    zeiten["bfs_nr"] = gemeinden["bfs_nr"]
+    zeiten["lat"] = gemeinden["lat"]
+    zeiten["lon"] = gemeinden["lon"]
+    zeiten["luftlinie"] = luftlinie
+    zeiten["km"] = (zeiten["luftlinie"] * UMWEG).round(1)
+    zeiten["pendel_min"] = (zeiten["km"] / TEMPO_KMH[verkehrsmittel] * 60).round()
+    zeiten["geschaetzt"] = True
 
-    # Schritt 2: Echte Werte aus dem Cache. Fehlen sie, einmal bei openrouteservice holen.
+    # openrouteservice nur fragen, wenn für diesen Arbeitsort noch nichts im Cache steht
     ziel = f"{ziel_lat:.4f},{ziel_lon:.4f}"
     con = get_cache_connection()
     echte = pd.read_sql("SELECT bfs_nr, minuten, km FROM route_cache WHERE ziel = ? AND profil = ?",
                         con, params=(ziel, verkehrsmittel))
     if len(echte) == 0:
-        kandidaten = resultat
+        kandidaten = zeiten
         if verkehrsmittel == "velo":
-            kandidaten = resultat[resultat["luftlinie"] <= VELO_MAX_KM]
+            kandidaten = zeiten[zeiten["luftlinie"] <= VELO_MAX_KM]
         echte = ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel)
         if echte is not None:
             for bfs_nr, minuten, km in zip(echte["bfs_nr"], echte["minuten"], echte["km"]):
@@ -354,16 +350,15 @@ def route_zeiten(ziel_lat, ziel_lon, gemeinden, verkehrsmittel):
                                 "VALUES (?, ?, ?, ?, ?)", (bfs_nr, ziel, verkehrsmittel, minuten, km))
     con.close()
 
-    # Schritt 3: Schätzungen durch die echten Werte ersetzen
     if echte is not None:
-        resultat = resultat.set_index("bfs_nr")
+        zeiten = zeiten.set_index("bfs_nr")
         for bfs_nr, minuten, km in zip(echte["bfs_nr"], echte["minuten"], echte["km"]):
-            resultat.loc[bfs_nr, "pendel_min"] = round(minuten)
-            resultat.loc[bfs_nr, "km"] = round(km, 1)
-            resultat.loc[bfs_nr, "geschaetzt"] = False
-        resultat = resultat.reset_index()
+            zeiten.loc[bfs_nr, "pendel_min"] = round(minuten)
+            zeiten.loc[bfs_nr, "km"] = round(km, 1)
+            zeiten.loc[bfs_nr, "geschaetzt"] = False
+        zeiten = zeiten.reset_index()
 
-    return resultat[["bfs_nr", "km", "pendel_min", "geschaetzt"]]
+    return zeiten[["bfs_nr", "km", "pendel_min", "geschaetzt"]]
 
 
 def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, fortschritt=None):
@@ -388,7 +383,6 @@ def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, f
         else:
             zeiten = route_zeiten(ziel_lat, ziel_lon, gemeinden, vm)
 
-        # Kosten pro Jahr für jede Gemeinde
         kosten = []
         for km in zeiten["km"]:
             if vm == "oev":
@@ -426,15 +420,9 @@ def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, f
 
 def bestes_verkehrsmittel(zeile, verkehrsmittel, max_pendel):
     """
-    Das beste Verkehrsmittel für eine Gemeinde.
+    Das günstigste Verkehrsmittel innerhalb der maximalen Pendelzeit; passt keines, das schnellste.
 
-    Regel: Von den Verkehrsmitteln, die innerhalb der maximalen Pendelzeit liegen,
-    nehmen wir das günstigste. Passt keines, nehmen wir das schnellste.
-
-    Parameter:
-        zeile:          eine Zeile aus pendeln_berechnen mit <vm>_min und <vm>_chf
-        verkehrsmittel: Liste der gewählten Verkehrsmittel, z. B. ["oev", "auto"]
-        max_pendel:     maximale Pendelzeit pro Strecke in Minuten
+    zeile ist eine Zeile aus pendeln_berechnen mit den Spalten <vm>_min und <vm>_chf.
     """
     # Zuerst: das schnellste (falls keines in die maximale Pendelzeit passt)
     schnellstes = verkehrsmittel[0]

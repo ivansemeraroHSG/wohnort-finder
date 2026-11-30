@@ -2,8 +2,7 @@
 scoring.py – Gesamtkosten pro Gemeinde (Arbeitspaket 5).
 
 Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau).
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 
 Die Gesamtkosten sind die Grundlage der Rangliste. Sie gelten auch, solange das
 ML-Modell noch nicht trainiert ist (zu wenige Bewertungen).
