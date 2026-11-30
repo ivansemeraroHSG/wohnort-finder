@@ -2,10 +2,9 @@
 app.py – Streamlit-Oberfläche des Wohnort-Finders (Arbeitspaket 5).
 
 Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau). Am 25.11.2026 mit Claude ergänzt (Branch WF-5.7): Ablauf in
-vier Schritten, Karten zum Bewerten, alle Verkehrsmittel. Design (style.css): Ivan;
-am 30.11.2026 auf Schweizer Grafik umgestellt.
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+Die HTML-Bausteine (Schrittanzeige, Karten, Tabellen) und ihr Design in style.css
+hat Ivan gestaltet; Claude wurde dafür teilweise genutzt.
 
 Starten (im Projektordner, mit aktivierter Umgebung):
     streamlit run app.py
@@ -49,7 +48,7 @@ STANDARD = {
     "oev_abo": "guenstigstes", "max_pendel": 45,
 }
 
-# Unser eigenes CSS (Schrittanzeige, Karten, Tabellen) einmal laden
+# CSS für die eigenen HTML-Bausteine (Design teilweise mit Claude erarbeitet)
 CSS = (Path(__file__).parent / "style.css").read_text(encoding="utf-8")
 st.html(f"<style>{CSS}</style>")
 
@@ -79,7 +78,7 @@ def schritte_anzeigen(aktuell):
 
 
 def unterschied(neu, heute, einheit):
-    """Unterschied zu heute als farbiger Text: weniger ist besser (grün), mehr schlechter."""
+    """Unterschied zu heute als HTML; weniger ist besser (Klasse «besser»), mehr ist «schlechter»."""
     differenz = neu - heute
     if round(differenz) == 0:
         return '<span class="klein">gleich</span>'
@@ -143,14 +142,13 @@ def alles_berechnen(eingaben, gemeinden, extra_nrs=None):
     extra_nrs: Gemeinden, für die wir die ÖV-Zeit sicher live abfragen (die, die man sieht)
     Rückgabe: DataFrame mit einer Zeile pro Gemeinde
     """
-    ziel_lat, ziel_lon, ort_name = eingaben["ort"]
+    ziel_lat, ziel_lon, _ = eingaben["ort"]
 
-    # Pendelzeiten und -kosten (fragt die APIs ab, darum mit Fortschrittsbalken)
+    # Die API-Abfragen dauern beim ersten Mal rund eine Minute, darum ein Fortschrittsbalken
     balken = st.progress(0.0, text="Arbeitswege zu deinem Arbeitsort werden berechnet …")
     pendel = pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs, balken)
     balken.empty()
 
-    # Alles über die BFS-Nummer zu einer Tabelle zusammenfügen
     df = gemeinden.merge(get_tax(eingaben["einkommen"], eingaben["haushalt"]), on="bfs_nr")
     df = df.merge(get_rent(eingaben["zimmer"]), on="bfs_nr")
     df = df.merge(pendel, on="bfs_nr")
@@ -206,7 +204,7 @@ schritte_anzeigen(schritt)
 
 
 # ---------------------------------------------------------------------------
-# Schritt 1: Deine Situation
+# Seite «Situation» (schritt == 1)
 # ---------------------------------------------------------------------------
 if schritt == 1:
     st.header("Deine Situation")
@@ -233,7 +231,7 @@ if schritt == 1:
 
 
 # ---------------------------------------------------------------------------
-# Schritt 2: Dein Arbeitsweg -> alles berechnen
+# Seite «Arbeitsweg» (schritt == 2): Eingaben, danach alles berechnen
 # ---------------------------------------------------------------------------
 elif schritt == 2:
     st.header("Dein Arbeitsweg")
@@ -282,7 +280,7 @@ elif schritt == 2:
 
 
 # ---------------------------------------------------------------------------
-# Schritt 3: Gemeinden bewerten (Daten für das ML-Modell)
+# Seite «Bewerten» (schritt == 3): liefert die Trainingsdaten für das Modell
 # ---------------------------------------------------------------------------
 elif schritt == 3:
     df = st.session_state["df"]
@@ -332,7 +330,7 @@ elif schritt == 3:
 
 
 # ---------------------------------------------------------------------------
-# Schritt 4: Ergebnis
+# Seite «Ergebnis» (schritt == 4)
 # ---------------------------------------------------------------------------
 else:
     df = st.session_state["df"]

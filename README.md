@@ -39,10 +39,12 @@ Für Auto und Velo braucht die App einen Schlüssel von openrouteservice in `.st
 | `api.py` | swisstopo, transport.opendata.ch und openrouteservice; Pendelzeit und Pendelkosten |
 | `model.py` | k-means (Auswahl zum Bewerten) und logistische Regression (was passt zu mir?) |
 | `charts.py` | Grafiken mit matplotlib |
+| `style.css` | Aussehen der eigenen HTML-Bausteine (Schrittanzeige, Karten, Tabellen) |
 | `scoring.py` | Gesamtkosten pro Gemeinde |
 | `scripts/grenzen_aufbereiten.py` | passt die Gemeindegrenzen an die Gemeinden 2026 an |
 | `scripts/build_db.py` | baut die Datenbank aus `data/raw/` |
 | `scripts/steuern_laden.py` | hat die Steuerdaten einmalig von der ESTV geladen |
+| `scripts/pendel_kalibrieren.py` | bestimmt die Schätzformel für die ÖV-Zeit |
 
 ## Datenquellen
 
@@ -55,7 +57,7 @@ Alle Daten sind öffentlich und kostenlos. Die Originaldateien liegen unverände
 | Durchschnittliche Miete nach Kanton und nach Gemeindetyp | BFS, Strukturerhebung, Daten 2024 | Schätzung der Miete pro Gemeinde |
 | Generalisierte Gemeindegrenzen | BFS, Stand 01.01.2025, angepasst auf 2026 | Koordinaten der Gemeinden |
 | Adresssuche | swisstopo SearchServer (live) | Koordinaten des Arbeitsorts |
-| ÖV-Verbindungen | transport.opendata.ch (live) | ÖV-Zeit für die 50 nächsten Gemeinden |
+| ÖV-Verbindungen | transport.opendata.ch (live) | ÖV-Zeit für die 50 nächsten Gemeinden und alle Gemeinden, die die App zeigt |
 | Fahrzeit Auto und Velo | openrouteservice, Matrix-API (live) | Auto- und Velozeit, Strassen-km |
 | Preise Strecken-Abo und GA | Alliance SwissPass, Tarif T650 (01.06.2026) | ÖV-Kosten pro Jahr |
 | Kilometerkosten Auto | TCS 2026 | Autokosten pro Jahr |
@@ -64,15 +66,15 @@ Alle Daten sind öffentlich und kostenlos. Die Originaldateien liegen unverände
 
 - **Steuern:** In der Datenbank stehen 6 Einkommensstufen. Für ein Einkommen dazwischen rechnet `data.get_tax()` mit einem Dreisatz.
 - **Mieten:** Das BFS veröffentlicht keine Mieten pro Gemeinde. Wir schätzen: Kantonsmiete × (Miete des Gemeindetyps / Miete Schweiz).
-- **Pendelzeit:** ÖV für die 50 nächsten Gemeinden live aus dem Fahrplan (Montag 07:30), für alle anderen aus der Luftlinie geschätzt. Auto und Velo von openrouteservice.
-- **Pendelkosten:** ÖV = Jahres-Strecken-Abo aus einer Preistabelle, höchstens das GA. Auto = km × 2 × Bürotage × 46 Wochen × 74 Rp. (bzw. 28 Rp., wenn das Auto schon da ist). Velo = 0 CHF.
+- **Pendelzeit:** ÖV live aus dem Fahrplan (Montag 07:30) plus 5 Minuten zur Haltestelle, für die 50 nächsten Gemeinden, die 10 zum Bewerten und die Top 10; alle anderen aus der Luftlinie geschätzt. Auto und Velo von openrouteservice.
+- **Pendelkosten:** ÖV je nach gewähltem Abo: Jahres- oder Monats-Strecken-Abo aus einer Preistabelle, GA oder 0 CHF, wenn das GA schon da ist. Auto = km × 2 × Bürotage × 46 Wochen × 74 Rp. (bzw. 28 Rp., wenn das Auto schon da ist). Velo = 0 CHF. Pro Gemeinde zählt das günstigste Verkehrsmittel, das in die maximale Pendelzeit passt.
 
 ## Machine Learning
 
 Wir nutzen scikit-learn mit zwei Lernarten aus dem Kurs:
 
-1. **Clustering (k-means):** Die Gemeinden innerhalb der maximalen Pendelzeit werden nach Steuern, Miete und Pendelzeit in 10 Gruppen eingeteilt. Aus jeder Gruppe zeigt die App eine Gemeinde zum Bewerten. So bewertet die Nutzerin möglichst unterschiedliche Gemeinden.
-2. **Klassifikation (logistische Regression):** Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0). Das Modell lernt daraus und sagt für alle Gemeinden voraus, wie wahrscheinlich sie ihr gefallen («Passt zu dir in %»). Die Beträge der Koeffizienten zeigen, wie wichtig ihr Steuern, Miete und Pendelzeit sind.
+1. **Clustering (k-means):** Die Gemeinden innerhalb der maximalen Pendelzeit werden nach Steuern, Miete, Pendelkosten und Pendelzeit in 10 Gruppen eingeteilt. Aus jeder Gruppe zeigt die App die Gemeinde, die am nächsten beim Gruppenzentrum liegt. So bewertet die Nutzerin möglichst unterschiedliche Gemeinden.
+2. **Klassifikation (logistische Regression):** Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0). Das Modell lernt daraus und sagt für alle Gemeinden voraus, wie wahrscheinlich sie ihr gefallen («Passt zu dir in %»). Die Beträge der Koeffizienten zeigen, wie wichtig ihr Steuern, Miete, Pendelkosten und Pendelzeit sind, das Vorzeichen die Richtung (z. B. «tiefe Steuern»).
 
 Vor dem Training werden die Merkmale standardisiert (`StandardScaler`), damit Frankenbeträge und Minuten vergleichbar sind. Unter 6 Bewertungen oder ohne mindestens ein «gefällt» und ein «gefällt nicht» trainiert die App kein Modell und sortiert nur nach Kosten.
 

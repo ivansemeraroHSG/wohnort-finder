@@ -2,10 +2,9 @@
 grenzen_aufbereiten.py – passt die BFS-Gemeindegrenzen (Stand 1.1.2025) an die Gemeinden 2026 an.
 
 Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau).
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 
-Warum braucht es das? Die Grenzen-Datei des BFS ist von 2025, unsere Gemeindeliste von 2026.
+Die Grenzen-Datei des BFS ist von 2025, unsere Gemeindeliste von 2026.
 Dazwischen haben einige Gemeinden fusioniert. Dieses Skript gibt den Flächen der alten
 Gemeinden die neue BFS-Nummer. build_db.py berechnet daraus die Koordinaten jeder Gemeinde.
 

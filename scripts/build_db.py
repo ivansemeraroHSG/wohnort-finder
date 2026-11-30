@@ -2,8 +2,7 @@
 build_db.py – baut die SQLite-Datenbank data/wohnort.db aus den Rohdaten in data/raw/.
 
 Verantwortlich: Ivan (Arbeitspaket 1)
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau).
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 
 Ausführen im Projektordner:  python scripts/build_db.py
 Vorher muss scripts/grenzen_aufbereiten.py gelaufen sein (für die Koordinaten).

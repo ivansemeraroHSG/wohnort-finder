@@ -1,4 +1,5 @@
-# Aussehen der App: Schweizer Grafik, Weiss, Schwarz und ein Rot (Farben wie in style.css)
+# Aussehen der App: Schweizer Grafik, Weiss, Schwarz und ein Rot (Farben wie in style.css).
+# Design von Ivan, teilweise mit Claude (Anthropic) erarbeitet.
 [theme]
 base = "light"
 primaryColor = "#d52b1e"            # Rot für Hauptknöpfe und Regler

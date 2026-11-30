@@ -2,9 +2,8 @@
 charts.py – Grafiken des Wohnort-Finders (Arbeitspaket 4).
 
 Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau). Am 25.11.2026 (Branch WF-5.7): Farben und Schrift ans Design
-der App angepasst, Gewichte-Grafik mit Richtung. Am 30.11.2026: Farben Schweizer Grafik.
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
+Farben und Gestaltung passen zum Design der App, das teilweise mit Claude entstand.
 
 Alle Grafiken mit matplotlib. Jede Funktion gibt eine Figur zurück,
 app.py zeigt sie mit st.pyplot() an. Die Karte macht app.py direkt mit st.map().
@@ -20,7 +19,7 @@ LINIE = "#e0e0e0"        # Gitterlinien
 FARBE_ALLE = "#c8c8c8"   # alle Gemeinden (zurückhaltend)
 FARBE_TOP = "#d52b1e"    # deine Top-Gemeinden (Rot)
 FARBE_HEUTE = TINTE      # heutiger Wohnort
-# Kostenteile: Schwarz, Grau und Rot sind auch bei Farbsehschwäche gut zu unterscheidbar (Helligkeit)
+# Schwarz, Grau und Rot unterscheiden sich in der Helligkeit, also auch bei Farbsehschwäche
 FARBEN_KOSTEN = {"Steuern": "#111111", "Miete": "#9a9a9a", "Pendeln": "#d52b1e"}
 
 
@@ -72,7 +71,7 @@ def scatter_chart(df, heute_nr, top_nrs):
     ax.scatter(heute["miete_chf"], heute["steuer_chf"], color=FARBE_HEUTE, marker="*", s=220,
                edgecolors=PAPIER, linewidths=1, label="Heute", zorder=3)
 
-    # Die besten Gemeinden als grüne Kreise mit ihrem Platz (1 bis 5). Namen würden sich
+    # Die besten Gemeinden als rote Kreise mit ihrem Platz (1 bis 5). Namen würden sich
     # überlappen, weil Gemeinden im gleichen Kanton oft die gleiche geschätzte Miete haben.
     # Ein kleiner Versatz nach rechts verhindert, dass gleiche Punkte genau aufeinander liegen.
     versatz = 0

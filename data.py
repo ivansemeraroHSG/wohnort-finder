@@ -2,8 +2,7 @@
 data.py – Zugriff auf die Datenbank und feste Kostenwerte (Arbeitspaket 1).
 
 Verantwortlich: Ivan
-KI-Hinweis: Mit Claude (Anthropic) erstellt; am 24.11.2026 mit Claude vereinfacht
-(Branch WF-5.6-Umbau).
+KI-Hinweis: Mit Claude (Anthropic) erstellt, vom Team geprüft und angepasst.
 
 Die Daten liegen in der SQLite-Datenbank data/wohnort.db (gebaut von scripts/build_db.py).
 Wir lesen sie wie in Übung 7: Verbindung mit sqlite3, Abfrage mit pd.read_sql und SELECT.
@@ -69,11 +68,7 @@ ARBEITSWOCHEN = 46
 
 
 def get_municipalities():
-    """
-    Liefert alle Gemeinden.
-
-    Rückgabe: DataFrame mit bfs_nr, name, kanton, lat, lon
-    """
+    """Alle Gemeinden mit bfs_nr, name, kanton, lat, lon."""
     con = sqlite3.connect(DB_PATH)
     gemeinden = pd.read_sql("SELECT bfs_nr, name, kanton, lat, lon FROM gemeinden ORDER BY name", con)
     con.close()
@@ -101,7 +96,6 @@ def get_tax(einkommen, haushalt):
     if einkommen > EINKOMMENSSTUFEN[-1]:
         einkommen = EINKOMMENSSTUFEN[-1]
 
-    # Die Stufe darunter und die Stufe darüber suchen
     unten = EINKOMMENSSTUFEN[0]
     oben = EINKOMMENSSTUFEN[1]
     for i in range(len(EINKOMMENSSTUFEN) - 1):
@@ -110,14 +104,12 @@ def get_tax(einkommen, haushalt):
             oben = EINKOMMENSSTUFEN[i + 1]
             break
 
-    # Steuern für beide Stufen aus der Datenbank lesen
     abfrage = "SELECT bfs_nr, steuer_chf FROM steuern WHERE haushalt = ? AND einkommen = ?"
     con = sqlite3.connect(DB_PATH)
     steuer_unten = pd.read_sql(abfrage, con, params=(haushalt, unten))
     steuer_oben = pd.read_sql(abfrage, con, params=(haushalt, oben))
     con.close()
 
-    # Beide Tabellen nebeneinander stellen (verknüpft über bfs_nr)
     steuer_unten = steuer_unten.rename(columns={"steuer_chf": "steuer_unten"})
     steuer_oben = steuer_oben.rename(columns={"steuer_chf": "steuer_oben"})
     steuern = steuer_unten.merge(steuer_oben, on="bfs_nr")
@@ -131,15 +123,10 @@ def get_tax(einkommen, haushalt):
 
 def get_rent(zimmer):
     """
-    Liefert die geschätzte Monatsmiete pro Gemeinde für eine Zimmerzahl.
+    Geschätzte Monatsmiete pro Gemeinde (bfs_nr, miete_chf) für 1 bis 6 Zimmer.
 
-    Das BFS publiziert Mieten nur pro Kanton und pro Gemeindetyp. Die Miete pro
-    Gemeinde schätzt scripts/build_db.py aus diesen beiden Werten.
-
-    Parameter:
-        zimmer: Anzahl Zimmer, 1 bis 6 (6 bedeutet "6 und mehr")
-
-    Rückgabe: DataFrame mit bfs_nr, miete_chf (CHF pro Monat)
+    Die Schätzung selbst steht in scripts/build_db.py, weil das BFS Mieten nur pro
+    Kanton und pro Gemeindetyp veröffentlicht.
     """
     con = sqlite3.connect(DB_PATH)
     mieten = pd.read_sql("SELECT bfs_nr, miete_chf FROM mieten WHERE zimmer = ?", con, params=(zimmer,))
