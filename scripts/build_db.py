@@ -1,5 +1,5 @@
 """
-build_db.py baut die SQLite-Datenbank data/wohnort.db aus den Rohdaten in data/raw/
+build_db.py builds the SQLite database data/wohnort.db from the raw data in data/raw/
 """
 
 import json
@@ -8,33 +8,33 @@ from pathlib import Path
 
 import pandas as pd
 
-# Ordner des Projekts (eine Ebene über scripts/)
+# Project folder (one level above scripts/)
 ORDNER = Path(__file__).parent.parent
 RAW = ORDNER / "data" / "raw"
 DB = ORDNER / "data" / "wohnort.db"
 GRENZEN = ORDNER / "data" / "gemeindegrenzen_2026.geojson"
 
-# Kantonskürzel in der Reihenfolge des BFS (CantonId 1 = ZH, 2 = BE, ...)
+# Canton abbreviations in the order of the BFS (CantonId 1 = ZH, 2 = BE, ...)
 KANTON_KUERZEL = [
     "ZH", "BE", "LU", "UR", "SZ", "OW", "NW", "GL", "ZG", "FR", "SO", "BS", "BL",
     "SH", "AR", "AI", "SG", "GR", "AG", "TG", "TI", "VD", "VS", "NE", "GE", "JU",
 ]
 
-# In den BFS-Miettabellen: Zimmerzahl -> Spalte mit der Miete (6 = "6 und mehr")
+# In the BFS rent tables: number of rooms -> column with the rent (6 = "6 and more")
 MIET_SPALTEN = {1: 3, 2: 5, 3: 7, 4: 9, 5: 11, 6: 13}
 
-# Anzahl Zeilen unter «Schweiz» in den Miettabellen
+# Number of rows below «Schweiz» in the rent tables
 ANZAHL_KANTONE = 26
 ANZAHL_TYPGRUPPEN = 5
 
 
 def typ_gruppe(typ):
     """
-    Ordnet den Gemeindetyp (11 bis 33) einer der 5 Gruppen der BFS-Miettabelle zu.
+    Assigns the municipality type (11 to 33) to one of the 5 groups of the BFS rent table.
 
-    Erste Ziffer: 1 = städtisch, 2 = periurban, 3 = ländlich.
-    Die drei städtischen Typen (11, 12, 13) bleiben einzeln (Gruppe 1, 2, 3),
-    periurban wird Gruppe 4, ländlich Gruppe 5.
+    First digit: 1 = urban, 2 = periurban, 3 = rural.
+    The three urban types (11, 12, 13) stay separate (group 1, 2, 3),
+    periurban becomes group 4, rural group 5.
     """
     erste_ziffer = typ // 10
     zweite_ziffer = typ % 10
@@ -48,18 +48,18 @@ def typ_gruppe(typ):
 
 def mittelpunkte_laden():
     """
-    Koordinaten jeder Gemeinde aus der Datei mit den Gemeindegrenzen.
+    Coordinates of each municipality from the file with the municipal boundaries.
 
-    Eine Gemeinde kann aus mehreren Teilflächen bestehen (z. B. eine Exklave). Wir nehmen
-    die grösste Teilfläche und davon den Mittelwert aller Eckpunkte. Als Mass für die Grösse
-    dient das Rechteck um die Fläche (Breite × Höhe), das ist einfacher als die echte Fläche.
+    A municipality can consist of several partial areas (e.g. an exclave). We take
+    the largest partial area and from it the mean of all corner points. As a measure of size
+    we use the rectangle around the area (width × height), which is simpler than the real area.
     """
     with open(GRENZEN, encoding="utf-8") as datei:
         grenzen = json.load(datei)
 
     zeilen = []
     for gemeinde in grenzen["features"]:
-        # Grösste Teilfläche suchen. polygon[0] ist der Aussenrand, als Liste von [lon, lat].
+        # Find the largest partial area. polygon[0] is the outer edge, as a list of [lon, lat].
         rand = []
         groesste = 0
         for polygon in gemeinde["geometry"]["coordinates"]:
@@ -72,7 +72,7 @@ def mittelpunkte_laden():
             if groesse > groesste:
                 groesste = groesse
                 rand = polygon[0]
-        # Mittelwert der Eckpunkte. Achtung: GeoJSON speichert [lon, lat].
+        # Mean of the corner points. Note: GeoJSON stores [lon, lat].
         summe_lon = 0
         summe_lat = 0
         for lon, lat in rand:
@@ -87,7 +87,7 @@ def mittelpunkte_laden():
 
 
 def gemeinden_laden():
-    """Gemeindeliste 2026 mit Kanton, Gemeindetyp-Gruppe und Koordinaten."""
+    """List of municipalities 2026 with canton, municipality type group and coordinates."""
     roh = pd.read_csv(RAW / "gemeinden_2026.csv")
     gemeinden = pd.DataFrame()
     gemeinden["bfs_nr"] = roh["BfsCode"]
@@ -95,7 +95,7 @@ def gemeinden_laden():
     gemeinden["kanton_id"] = roh["CantonId"]
     kantone = []
     for kanton_id in roh["CantonId"]:
-        kantone.append(KANTON_KUERZEL[kanton_id - 1])   # Listen beginnen bei 0
+        kantone.append(KANTON_KUERZEL[kanton_id - 1])   # lists start at 0
     gemeinden["kanton"] = kantone
     gruppen = []
     for typ in roh["GDETYP2020_9"]:
@@ -106,13 +106,13 @@ def gemeinden_laden():
 
 def miettabelle_laden(dateiname, anzahl_regionen):
     """
-    Mieten 2024 aus einer BFS-Excel-Tabelle: eine Zeile pro Region und Zimmerzahl.
+    Rents 2024 from a BFS Excel table: one row per region and number of rooms.
 
-    Die Zeile «Schweiz» bekommt die Nummer 0, die Regionen darunter 1, 2, 3 ...
+    The row «Schweiz» gets the number 0, the regions below it 1, 2, 3 ...
     """
     roh = pd.read_excel(RAW / dateiname, sheet_name="2024", header=None)
 
-    # Die Zeile suchen, in der in der ersten Spalte «Schweiz» steht
+    # Find the row in which «Schweiz» is in the first column
     start = 0
     for i in range(len(roh)):
         if str(roh.iloc[i, 0]).strip() == "Schweiz":
@@ -120,10 +120,10 @@ def miettabelle_laden(dateiname, anzahl_regionen):
             break
 
     zeilen = []
-    for nr in range(anzahl_regionen + 1):   # Schweiz + alle Regionen
+    for nr in range(anzahl_regionen + 1):   # Switzerland + all regions
         region = roh.iloc[start + nr]
         for zimmer, spalte in MIET_SPALTEN.items():
-            # Das BFS schreibt unsichere Werte in Klammern "(1234)" und unterdrückte als "X"
+            # The BFS writes uncertain values in brackets "(1234)" and suppressed ones as "X"
             text = str(region[spalte]).replace("(", "").replace(")", "").strip()
             if text == "X":
                 miete = None
@@ -135,14 +135,14 @@ def miettabelle_laden(dateiname, anzahl_regionen):
 
 def mieten_schaetzen(gemeinden, mieten_kanton, mieten_typ):
     """
-    Geschätzte Monatsmiete pro Gemeinde und Zimmerzahl.
+    Estimated monthly rent per municipality and number of rooms.
 
-    Das BFS hat keine Mieten pro Gemeinde. Wir schätzen:
-        Miete = Kantonsmiete × (Miete des Gemeindetyps / Miete Schweiz)
-    Beispiel: Ländliche Gemeinden sind schweizweit ca. 14 % günstiger als der Durchschnitt,
-    also nehmen wir für eine ländliche Gemeinde die Kantonsmiete minus 14 %.
+    The BFS has no rents per municipality. We estimate:
+        rent = cantonal rent × (rent of the municipality type / rent Switzerland)
+    Example: rural municipalities are approx. 14 % cheaper than the average across Switzerland,
+    so for a rural municipality we take the cantonal rent minus 14 %.
     """
-    # Nachschlage-Tabellen als Dictionaries: (nr, zimmer) -> Miete
+    # Lookup tables as dictionaries: (nr, zimmer) -> rent
     kanton = {}
     for nr, zimmer, miete in zip(mieten_kanton["nr"], mieten_kanton["zimmer"], mieten_kanton["miete_chf"]):
         kanton[(nr, zimmer)] = miete
@@ -155,9 +155,9 @@ def mieten_schaetzen(gemeinden, mieten_kanton, mieten_typ):
         for zimmer in MIET_SPALTEN:
             miete_kanton = kanton[(kanton_id, zimmer)]
             miete_typ = typ[(gruppe, zimmer)]
-            miete_schweiz = kanton[(0, zimmer)]   # Nummer 0 = Schweiz
+            miete_schweiz = kanton[(0, zimmer)]   # number 0 = Switzerland
             if pd.isna(miete_kanton):
-                # Kantonswert vom BFS unterdrückt: dann gilt der Wert des Gemeindetyps
+                # cantonal value suppressed by the BFS: then the value of the municipality type applies
                 miete = miete_typ
             else:
                 miete = miete_kanton * miete_typ / miete_schweiz
@@ -165,14 +165,14 @@ def mieten_schaetzen(gemeinden, mieten_kanton, mieten_typ):
     return pd.DataFrame(zeilen)
 
 
-# --- Hauptprogramm ---
+# --- Main program ---
 gemeinden = gemeinden_laden()
 steuern = pd.read_csv(RAW / "steuern_2026.csv")[["bfs_nr", "haushalt", "einkommen", "steuer_chf"]]
 mieten_kanton = miettabelle_laden("mieten_pro_kanton.xlsx", ANZAHL_KANTONE)
 mieten_typ = miettabelle_laden("mieten_pro_gemeindetyp.xlsx", ANZAHL_TYPGRUPPEN)
 mieten = mieten_schaetzen(gemeinden, mieten_kanton, mieten_typ)
 
-# Alte Datenbank löschen und neu schreiben (df.to_sql schreibt eine Tabelle in die Datenbank)
+# Delete the old database and write it again (df.to_sql writes a table into the database)
 if DB.exists():
     DB.unlink()
 con = sqlite3.connect(DB)
@@ -181,8 +181,8 @@ steuern.to_sql("steuern", con, index=False)
 mieten.to_sql("mieten", con, index=False)
 con.close()
 
-# Kurze Kontrolle
-print("Gemeinden:", len(gemeinden), "| ohne Koordinaten:", gemeinden["lat"].isna().sum())
-print("Steuerzeilen:", len(steuern))
-print("Mietzeilen:", len(mieten), "| leer:", mieten["miete_chf"].isna().sum())
-print("Fertig:", DB)
+# Quick check
+print("Municipalities:", len(gemeinden), "| without coordinates:", gemeinden["lat"].isna().sum())
+print("Tax rows:", len(steuern))
+print("Rent rows:", len(mieten), "| empty:", mieten["miete_chf"].isna().sum())
+print("Done:", DB)

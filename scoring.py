@@ -1,13 +1,13 @@
 """
-scoring.py Gesamtkosten pro Gemeinde (Arbeitspaket 5)
+scoring.py Total costs per municipality (work package 5)
 
-Die Gesamtkosten sind die Grundlage der Rangliste. Sie gelten auch, solange das
-ML-Modell noch nicht trainiert ist (zu wenige Bewertungen).
+The total costs are the basis of the ranking. They also apply as long as the
+ML model is not yet trained (too few ratings).
 """
 
 MONATE = 12
 
 
 def gesamtkosten(df):
-    """Kosten in CHF pro Jahr: Steuern + 12 Monatsmieten + Pendelkosten."""
+    """Costs in CHF per year: taxes + 12 monthly rents + commuting costs."""
     return df["steuer_chf"] + MONATE * df["miete_chf"] + df["pendel_chf"]

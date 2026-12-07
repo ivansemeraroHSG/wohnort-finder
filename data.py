@@ -1,9 +1,9 @@
 """
-data.py  Zugriff auf die Datenbank und feste Kostenwerte (Arbeitspaket 1)
+data.py  Access to the database and fixed cost values (work package 1)
 
-Die Daten liegen in der SQLite-Datenbank data/wohnort.db (gebaut von scripts/build_db.py).
-Wir lesen sie wie in Übung 7: Verbindung mit sqlite3, Abfrage mit pd.read_sql und SELECT.
-Alle Tabellen werden über die BFS-Nummer (bfs_nr) der Gemeinde verknüpft.
+The data is stored in the SQLite database data/wohnort.db (built by scripts/build_db.py).
+We read it as in exercise 7: connection with sqlite3, query with pd.read_sql and SELECT.
+All tables are linked via the BFS number (bfs_nr) of the municipality.
 """
 
 import sqlite3
@@ -11,22 +11,22 @@ from pathlib import Path
 
 import pandas as pd
 
-# Pfade zu den Datenbanken (Path wie in Übung 7)
+# Paths to the databases (Path as in exercise 7)
 DB_PATH = Path(__file__).parent / "data" / "wohnort.db"
-# Zwischenspeicher (Cache) für API-Antworten. Eigene Datei, die nicht auf GitHub kommt
-# (steht in .gitignore). So ändert sich wohnort.db beim Benutzen der App nicht.
+# Temporary storage (cache) for API answers. A separate file that doesn't go to GitHub
+# (listed in .gitignore). This way wohnort.db doesn't change while the app is used.
 CACHE_PATH = Path(__file__).parent / "data" / "cache.db"
 
-# Haushaltstypen, für die wir Steuerdaten haben
+# Household types for which we have tax data
 HAUSHALTE = ["ledig", "verheiratet", "verheiratet_2_kinder"]
 
-# Einkommen, für die wir Steuerdaten haben (CHF pro Jahr, brutto)
+# Incomes for which we have tax data (CHF per year, gross)
 EINKOMMENSSTUFEN = [50000, 75000, 100000, 150000, 200000, 300000]
 
-# --- Feste Kostenwerte fürs Pendeln (Quellen: data/raw/QUELLEN.md) ---
+# --- Fixed cost values for commuting (sources: data/raw/QUELLEN.md) ---
 
-# Jahres-Strecken-Abo 2. Klasse: (bis so viele km, Preis pro Jahr in CHF).
-# Abgelesen aus dem Tarif T650 von Alliance SwissPass (Ausgabe 01.06.2026).
+# Annual route pass 2nd class: (up to this many km, price per year in CHF).
+# Read from tariff T650 of Alliance SwissPass (edition 01.06.2026).
 OEV_PREISE = [
     (5, 684),
     (10, 999),
@@ -41,31 +41,31 @@ OEV_PREISE = [
     (100, 3375),
     (120, 3717),
 ]
-# Wer weiter fährt, kauft ein GA (2. Klasse, ab Dezember 2026)
+# Anyone travelling further buys a GA (2nd class, from December 2026)
 GA_PREIS = 4095
-# Ein Jahres-Abo kostet so viel wie 9 Monats-Abos (Tarif T650). Monats-Abo = Jahrespreis / 9.
+# An annual pass costs as much as 9 monthly passes (tariff T650). Monthly pass = annual price / 9.
 MONATE_PRO_JAHRESABO = 9
 
-# Abo-Auswahl in der App: Schlüssel -> Text für die Nutzerin
+# Pass selection in the app: key -> text for the user
 OEV_ABOS = {
-    "guenstigstes": "Günstigstes automatisch (Strecken-Abo oder GA)",
-    "jahr": "Strecken-Abo, jährlich",
-    "monat": "Strecken-Abo, monatlich (monatlich kündbar)",
-    "ga": "GA neu kaufen",
-    "ga_vorhanden": "GA habe ich schon (kostet nichts zusätzlich)",
+    "guenstigstes": "Cheapest automatically (route pass or GA)",
+    "jahr": "Route pass, annual",
+    "monat": "Route pass, monthly (cancellable monthly)",
+    "ga": "Buy a new GA",
+    "ga_vorhanden": "I already have a GA (costs nothing extra)",
 }
 
-# Auto, TCS-Kilometerkosten 2026: mit Kauf und Versicherung 74 Rp. pro km,
-# nur Benzin, Unterhalt und Reifen 28 Rp. pro km (wenn man schon ein Auto hat)
+# Car, TCS cost per kilometre 2026: with purchase and insurance 74 Rp. per km,
+# only fuel, maintenance and tyres 28 Rp. per km (if you already have a car)
 AUTO_CHF_PRO_KM = 0.74
 AUTO_CHF_PRO_KM_VORHANDEN = 0.28
 
-# Arbeitswochen pro Jahr (52 Wochen minus Ferien und Feiertage)
+# Working weeks per year (52 weeks minus holidays and public holidays)
 ARBEITSWOCHEN = 46
 
 
 def get_municipalities():
-    """Alle Gemeinden mit bfs_nr, name, kanton, lat, lon."""
+    """All municipalities with bfs_nr, name, kanton, lat, lon."""
     con = sqlite3.connect(DB_PATH)
     gemeinden = pd.read_sql("SELECT bfs_nr, name, kanton, lat, lon FROM gemeinden ORDER BY name", con)
     con.close()
@@ -74,20 +74,20 @@ def get_municipalities():
 
 def get_tax(einkommen, haushalt):
     """
-    Liefert die Einkommenssteuer pro Gemeinde (CHF pro Jahr).
+    Returns the income tax per municipality (CHF per year).
 
-    In der Datenbank stehen nur die Einkommen aus EINKOMMENSSTUFEN. Für ein Einkommen
-    dazwischen rechnen wir mit einem Dreisatz zwischen der Stufe darunter und darüber.
-    Beispiel: 125'000 CHF liegt genau in der Mitte zwischen 100'000 und 150'000,
-    also nehmen wir die Steuer in der Mitte zwischen diesen beiden Stufen.
+    The database only contains the incomes from EINKOMMENSSTUFEN. For an income
+    in between we use the rule of three between the level below and the level above.
+    Example: 125,000 CHF lies exactly halfway between 100,000 and 150,000,
+    so we take the tax halfway between these two levels.
 
-    Parameter:
-        einkommen: Bruttoeinkommen in CHF pro Jahr
-        haushalt:  "ledig", "verheiratet" oder "verheiratet_2_kinder"
+    Parameters:
+        einkommen: gross income in CHF per year
+        haushalt:  "ledig", "verheiratet" or "verheiratet_2_kinder"
 
-    Rückgabe: DataFrame mit bfs_nr, steuer_chf
+    Returns: DataFrame with bfs_nr, steuer_chf
     """
-    # Einkommen auf den Bereich begrenzen, für den wir Daten haben
+    # Limit the income to the range for which we have data
     if einkommen < EINKOMMENSSTUFEN[0]:
         einkommen = EINKOMMENSSTUFEN[0]
     if einkommen > EINKOMMENSSTUFEN[-1]:
@@ -111,7 +111,7 @@ def get_tax(einkommen, haushalt):
     steuer_oben = steuer_oben.rename(columns={"steuer_chf": "steuer_oben"})
     steuern = steuer_unten.merge(steuer_oben, on="bfs_nr")
 
-    # Dreisatz: Wie weit liegt das Einkommen zwischen den beiden Stufen? (0 = unten, 1 = oben)
+    # Rule of three: how far does the income lie between the two levels? (0 = below, 1 = above)
     anteil = (einkommen - unten) / (oben - unten)
     steuern["steuer_chf"] = steuern["steuer_unten"] + anteil * (steuern["steuer_oben"] - steuern["steuer_unten"])
     steuern["steuer_chf"] = steuern["steuer_chf"].round()
@@ -120,10 +120,10 @@ def get_tax(einkommen, haushalt):
 
 def get_rent(zimmer):
     """
-    Geschätzte Monatsmiete pro Gemeinde (bfs_nr, miete_chf) für 1 bis 6 Zimmer.
+    Estimated monthly rent per municipality (bfs_nr, miete_chf) for 1 to 6 rooms.
 
-    Die Schätzung selbst steht in scripts/build_db.py, weil das BFS Mieten nur pro
-    Kanton und pro Gemeindetyp veröffentlicht.
+    The estimate itself is in scripts/build_db.py, because the BFS only publishes rents per
+    canton and per municipality type.
     """
     con = sqlite3.connect(DB_PATH)
     mieten = pd.read_sql("SELECT bfs_nr, miete_chf FROM mieten WHERE zimmer = ?", con, params=(zimmer,))
@@ -132,17 +132,17 @@ def get_rent(zimmer):
 
 
 def get_cache_connection():
-    """Öffnet den Cache für API-Antworten und legt die Tabellen an, falls sie fehlen."""
+    """Opens the cache for API answers and creates the tables if they are missing."""
     con = sqlite3.connect(CACHE_PATH)
     with con:
-        # ÖV-Fahrzeit pro Gemeinde und Arbeitsort (transport.opendata.ch)
+        # Public transport travel time per municipality and workplace (transport.opendata.ch)
         con.execute("""
             CREATE TABLE IF NOT EXISTS oev_zeiten (
                 bfs_nr INTEGER,
                 ziel TEXT,
                 minuten REAL
             )""")
-        # Auto- und Velozeit pro Gemeinde und Arbeitsort (openrouteservice)
+        # Car and bike time per municipality and workplace (openrouteservice)
         con.execute("""
             CREATE TABLE IF NOT EXISTS route_cache (
                 bfs_nr INTEGER,
@@ -155,7 +155,7 @@ def get_cache_connection():
 
 
 def jahresabo_preis(km):
-    """Preis eines Jahres-Strecken-Abos in CHF aus der Tabelle OEV_PREISE (zu weit: GA-Preis)."""
+    """Price of an annual route pass in CHF from the table OEV_PREISE (too far: GA price)."""
     for bis_km, preis in OEV_PREISE:
         if km <= bis_km:
             return preis
@@ -164,11 +164,11 @@ def jahresabo_preis(km):
 
 def oev_kosten(km, abo="guenstigstes"):
     """
-    ÖV-Kosten pro Jahr in CHF.
+    Public transport costs per year in CHF.
 
-    Parameter:
-        km:  Strecken-km (eine Fahrt)
-        abo: ein Schlüssel aus OEV_ABOS
+    Parameters:
+        km:  route km (one trip)
+        abo: a key from OEV_ABOS
     """
     jahresabo = jahresabo_preis(km)
     if abo == "ga_vorhanden":
@@ -176,37 +176,37 @@ def oev_kosten(km, abo="guenstigstes"):
     if abo == "ga":
         return GA_PREIS
     if abo == "monat":
-        # 12 Monats-Abos; ein Monats-Abo kostet einen Neuntel des Jahres-Abos
+        # 12 monthly passes; a monthly pass costs one ninth of the annual pass
         return round(12 * jahresabo / MONATE_PRO_JAHRESABO)
     if abo == "jahr":
         return jahresabo
-    # "guenstigstes": das Jahres-Abo oder das GA, je nachdem was billiger ist
+    # "guenstigstes": the annual pass or the GA, whichever is cheaper
     return min(jahresabo, GA_PREIS)
 
 
 def auto_kosten(km, buerotage, hat_auto):
     """
-    Auto-Kosten pro Jahr in CHF.
+    Car costs per year in CHF.
 
-    Parameter:
-        km:        Strassendistanz für eine Strecke
-        buerotage: Tage pro Woche, an denen man ins Büro fährt
-        hat_auto:  True = Auto ist schon da, es zählen nur die Fahrkosten
+    Parameters:
+        km:        road distance for one trip
+        buerotage: days per week on which you drive to the office
+        hat_auto:  True = the car already exists, only the driving costs count
     """
     if hat_auto:
         preis_pro_km = AUTO_CHF_PRO_KM_VORHANDEN
     else:
         preis_pro_km = AUTO_CHF_PRO_KM
-    # hin und zurück = 2 Strecken pro Bürotag
+    # there and back = 2 trips per office day
     km_pro_jahr = km * 2 * buerotage * ARBEITSWOCHEN
     return round(km_pro_jahr * preis_pro_km)
 
 
-# --- Kurzer Test: läuft nur bei "python data.py", nicht wenn app.py die Datei importiert ---
+# --- Quick test: only runs with "python data.py", not when app.py imports the file ---
 if __name__ == "__main__":
     print(get_municipalities().head())
     print(get_tax(125000, "ledig").head())
     print(get_rent(3).head())
     for abo in OEV_ABOS:
-        print("ÖV 12 km,", abo, ":", oev_kosten(12, abo), "CHF")
-    print("Auto 20 km, 5 Tage:", auto_kosten(20, 5, False), "CHF")
+        print("Public transport 12 km,", abo, ":", oev_kosten(12, abo), "CHF")
+    print("Car 20 km, 5 days:", auto_kosten(20, 5, False), "CHF")

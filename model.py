@@ -1,67 +1,67 @@
 """
-model.py Machine Learning (Arbeitspaket 3).
+model.py Machine learning (work package 3).
 
-Zwei Modelle mit scikit-learn (wie in Übung 5: Daten vorbereiten, Lernart wählen, trainieren):
+Two models with scikit-learn (as in exercise 5: prepare data, choose learning type, train):
 
-1. Clustering mit k-means (ohne Labels):
-   Teilt die Gemeinden in 10 Gruppen ein, z. B. «günstig und weit» oder «teuer und nah»
-   Aus jeder Gruppe zeigen wir der Nutzerin eine Gemeinde zum Bewerten. So bewertet
-   sie möglichst unterschiedliche Gemeinden
+1. Clustering with k-means (without labels):
+   Divides the municipalities into 10 groups, e.g. «cheap and far» or «expensive and close»
+   From each group we show the user one municipality to rate. This way she rates
+   municipalities that are as different as possible
 
-2. Klassifikation mit logistischer Regression (mit Labels):
-   Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0)
-   Das Modell lernt daraus, welche Merkmale ihr wichtig sind, und sagt für alle
-   anderen Gemeinden voraus, wie wahrscheinlich sie ihr gefallen
+2. Classification with logistic regression (with labels):
+   The user rates the municipalities with «like» (1) or «don't like» (0)
+   From this the model learns which features matter to her, and predicts for all
+   other municipalities how likely she is to like them
 """
 
 from sklearn.cluster import KMeans
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-# Merkmale (Features), aus denen die Modelle lernen
+# Features from which the models learn
 MERKMALE = ["steuer_chf", "miete_chf", "pendel_chf", "pendel_min"]
-MERKMAL_TEXT = {"steuer_chf": "Steuern", "miete_chf": "Miete", "pendel_chf": "Pendelkosten",
-                "pendel_min": "Pendelzeit"}
-# Text für die Richtung: (bei negativem Koeffizienten, bei positivem Koeffizienten)
+MERKMAL_TEXT = {"steuer_chf": "Taxes", "miete_chf": "Rent", "pendel_chf": "Commuting costs",
+                "pendel_min": "Commute time"}
+# Text for the direction: (with a negative coefficient, with a positive coefficient)
 RICHTUNG_TEXT = {
-    "steuer_chf": ("Tiefe Steuern", "Höhere Steuern"),
-    "miete_chf": ("Tiefe Miete", "Höhere Miete (z. B. zentrale Lage)"),
-    "pendel_chf": ("Tiefe Pendelkosten", "Höhere Pendelkosten"),
-    "pendel_min": ("Kurzer Arbeitsweg", "Längerer Arbeitsweg (z. B. ländlich wohnen)"),
+    "steuer_chf": ("Low taxes", "Higher taxes"),
+    "miete_chf": ("Low rent", "Higher rent (e.g. central location)"),
+    "pendel_chf": ("Low commuting costs", "Higher commuting costs"),
+    "pendel_min": ("Short commute", "Longer commute (e.g. living in the countryside)"),
 }
 
-# So viele Gemeinden zeigen wir zum Bewerten
+# This many municipalities are shown for rating
 ANZAHL_BEWERTEN = 10
 
-# Mit weniger Bewertungen trainieren wir das Modell nicht (zu unsicher)
+# With fewer ratings we don't train the model (too uncertain)
 MIN_BEWERTUNGEN = 6
 
 
 def select_for_rating(df):
     """
-    Wählt mit k-means ANZAHL_BEWERTEN möglichst unterschiedliche Gemeinden aus.
+    Uses k-means to pick ANZAHL_BEWERTEN municipalities that are as different as possible.
 
-    Parameter:
-        df: Gemeinden mit bfs_nr und den MERKMALEN (schon nach max. Pendelzeit gefiltert)
+    Parameters:
+        df: municipalities with bfs_nr and the MERKMALE (already filtered by max. commute time)
 
-    Rückgabe: Liste mit den bfs_nr der ausgewählten Gemeinden
+    Returns: list with the bfs_nr of the selected municipalities
     """
-    # Standardisieren: Steuern (Tausende CHF) und Minuten (Dutzende) auf die gleiche Skala
-    # bringen, sonst würden die grossen Frankenbeträge alles bestimmen.
+    # Standardise: bring taxes (thousands of CHF) and minutes (dozens) to the same scale,
+    # otherwise the large franc amounts would determine everything.
     werte = StandardScaler().fit_transform(df[MERKMALE])
 
-    # k-means teilt die Gemeinden in ANZAHL_BEWERTEN Gruppen (Cluster) ein.
-    # random_state=0: bei jedem Start die gleichen Gruppen
+    # k-means divides the municipalities into ANZAHL_BEWERTEN groups (clusters).
+    # random_state=0: the same groups on every start
     kmeans = KMeans(n_clusters=ANZAHL_BEWERTEN, n_init=10, random_state=0)
     kmeans.fit(werte)
 
-    # Aus jeder Gruppe die typischste Gemeinde nehmen: die, die am nächsten beim
-    # Zentrum der Gruppe liegt. kmeans.transform() gibt pro Gemeinde den Abstand
-    # zu jedem Zentrum (eine Spalte pro Gruppe).
-    df = df.copy()   # Kopie, damit wir die Tabelle von app.py nicht verändern
+    # Take the most typical municipality from each group: the one closest to the
+    # centre of the group. kmeans.transform() gives the distance of each municipality
+    # to each centre (one column per group).
+    df = df.copy()   # copy so we don't change the table from app.py
     df["gruppe"] = kmeans.labels_
     abstaende = kmeans.transform(werte)
-    df["abstand"] = abstaende.min(axis=1)   # Abstand zum Zentrum der eigenen Gruppe
+    df["abstand"] = abstaende.min(axis=1)   # distance to the centre of its own group
     auswahl = []
     for gruppe in range(ANZAHL_BEWERTEN):
         gemeinden_der_gruppe = df[df["gruppe"] == gruppe].sort_values("abstand")
@@ -71,21 +71,21 @@ def select_for_rating(df):
 
 def train_model(bewertet):
     """
-    Trainiert die logistische Regression auf den Bewertungen der Nutzerin.
+    Trains the logistic regression on the user's ratings.
 
-    Parameter:
-        bewertet: DataFrame mit den MERKMALEN und der Spalte "gefaellt" (1 oder 0)
+    Parameters:
+        bewertet: DataFrame with the MERKMALE and the column "gefaellt" (1 or 0)
 
-    Rückgabe: (modell, skalierer) oder None, wenn das Modell nicht trainiert werden kann
+    Returns: (modell, skalierer) or None if the model cannot be trained
     """
-    # Zu wenige Bewertungen: das Modell wäre reiner Zufall
+    # Too few ratings: the model would be pure chance
     if len(bewertet) < MIN_BEWERTUNGEN:
         return None
-    # Das Modell braucht beide Klassen: mindestens ein «gefällt» und ein «gefällt nicht»
+    # The model needs both classes: at least one «like» and one «don't like»
     if bewertet["gefaellt"].nunique() < 2:
         return None
 
-    # Merkmale standardisieren (gleich wie bei k-means) und Modell trainieren
+    # Standardise features (same as with k-means) and train the model
     skalierer = StandardScaler()
     x = skalierer.fit_transform(bewertet[MERKMALE])
     y = bewertet["gefaellt"]
@@ -96,10 +96,10 @@ def train_model(bewertet):
 
 def score_all(modell, skalierer, df):
     """
-    Wahrscheinlichkeit (0 bis 100), dass der Nutzerin eine Gemeinde gefällt.
+    Probability (0 to 100) that the user likes a municipality.
 
-    predict_proba gibt pro Gemeinde zwei Werte: [P(gefällt nicht), P(gefällt)].
-    Wir nehmen den zweiten Wert (Spalte 1) und rechnen ihn in Prozent um.
+    predict_proba gives two values per municipality: [P(don't like), P(like)].
+    We take the second value (column 1) and convert it into percent.
     """
     x = skalierer.transform(df[MERKMALE])
     wahrscheinlichkeit = modell.predict_proba(x)[:, 1]
@@ -108,14 +108,14 @@ def score_all(modell, skalierer, df):
 
 def gewichte(modell):
     """
-    Wie wichtig ist jedes Merkmal für die Nutzerin, und in welche Richtung?
+    How important is each feature for the user, and in which direction?
 
-    Die logistische Regression hat pro Merkmal einen Koeffizienten. Je grösser der
-    Betrag, desto stärker beeinflusst das Merkmal die Entscheidung. Das Vorzeichen
-    zeigt die Richtung: negativ heisst «weniger ist besser» (z. B. tiefe Steuern).
+    The logistic regression has one coefficient per feature. The larger the
+    absolute value, the more strongly the feature influences the decision. The sign
+    shows the direction: negative means «less is better» (e.g. low taxes).
 
-    Rückgabe: Liste mit einem Dictionary pro Merkmal, z. B.
-              {"merkmal": "Steuern", "prozent": 20, "text": "Tiefe Steuern"}
+    Returns: list with one dictionary per feature, e.g.
+             {"merkmal": "Taxes", "prozent": 20, "text": "Low taxes"}
     """
     koeffizienten = modell.coef_[0]
     summe = 0
@@ -130,8 +130,8 @@ def gewichte(modell):
         else:
             prozent = round(abs(koeffizienten[i]) / summe * 100)
         if koeffizienten[i] < 0:
-            text = RICHTUNG_TEXT[merkmal][0]   # weniger gefällt besser
+            text = RICHTUNG_TEXT[merkmal][0]   # less is liked better
         else:
-            text = RICHTUNG_TEXT[merkmal][1]   # mehr gefällt besser
+            text = RICHTUNG_TEXT[merkmal][1]   # more is liked better
         liste.append({"merkmal": MERKMAL_TEXT[merkmal], "prozent": prozent, "text": text})
     return liste

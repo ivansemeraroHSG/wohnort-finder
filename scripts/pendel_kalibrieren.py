@@ -1,5 +1,5 @@
 """
-pendel_kalibrieren.py bestimmt die Schätzformel für die Pendelzeit (Task 2.3)
+pendel_kalibrieren.py determines the estimation formula for the commute time (task 2.3)
 """
 
 import sys
@@ -10,11 +10,11 @@ import pandas as pd
 import requests
 from sklearn.linear_model import LinearRegression
 
-# Damit wir api.py aus dem Ordner scripts/ heraus importieren können
+# So that we can import api.py from within the folder scripts/
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from api import TRANSPORT_URL, dauer_in_minuten, geocode, haversine_km
 
-# Bewusst gemischt: nah und weit, Stadt und Land, verschiedene Arbeitsorte
+# Deliberately mixed: near and far, town and country, different workplaces
 VERBINDUNGEN = [
     ("Wetzikon", "Zürich HB"),
     ("Uster", "Zürich HB"),
@@ -22,14 +22,14 @@ VERBINDUNGEN = [
     ("Winterthur", "Zürich HB"),
     ("Baden", "Zürich HB"),
     ("Zug", "Zürich HB"),
-    ("Rapperswil SG", "Zürich HB"),   # nur "Rapperswil" findet Rapperswil BE!
+    ("Rapperswil SG", "Zürich HB"),   # only "Rapperswil" finds Rapperswil BE!
     ("Einsiedeln", "Zürich HB"),
     ("Frauenfeld", "Zürich HB"),
     ("Aarau", "Zürich HB"),
     ("Luzern", "Zürich HB"),
     ("Chur", "Zürich HB"),
-    ("Basel", "Zürich HB"),         # weitere weite Strecken, damit nicht Chur
-    ("Schaffhausen", "Zürich HB"),  # allein die Steigung bestimmt
+    ("Basel", "Zürich HB"),         # more long routes, so that not Chur
+    ("Schaffhausen", "Zürich HB"),  # alone determines the slope
     ("Glarus", "Zürich HB"),
     ("Wil SG", "St. Gallen"),
     ("Herisau", "St. Gallen"),
@@ -42,41 +42,41 @@ for start, ziel in VERBINDUNGEN:
     ort_start = geocode(start)
     ort_ziel = geocode(ziel)
     if ort_start is None or ort_ziel is None:
-        print("Ort nicht gefunden, übersprungen:", start, ziel)
+        print("Place not found, skipped:", start, ziel)
         continue
     km = haversine_km(ort_start[0], ort_start[1], ort_ziel[0], ort_ziel[1])
 
-    # Immer gleiche Abfahrtszeit wie in der App: Montag 07:30
+    # Always the same departure time as in the app: Monday 07:30
     params = {}
     params["from"] = start
     params["to"] = ziel
-    params["date"] = "2026-11-23"   # ein Montag
+    params["date"] = "2026-11-23"   # a Monday
     params["time"] = "07:30"
     params["limit"] = 1
     r = requests.get(TRANSPORT_URL, params=params, timeout=15)
     if r.status_code != 200 or len(r.json()["connections"]) == 0:
-        print("Keine Verbindung, übersprungen:", start, ziel)
+        print("No connection, skipped:", start, ziel)
         continue
     minuten = dauer_in_minuten(r.json()["connections"][0]["duration"])
 
-    # Den gefundenen Namen mit ausgeben, damit man falsche Treffer sofort sieht
-    print(f"{start:>13} -> {ziel:<11} {km:6.1f} km  {minuten:4d} Min.  ({ort_start[2]})")
+    # Also print the name found, so that wrong hits are seen immediately
+    print(f"{start:>13} -> {ziel:<11} {km:6.1f} km  {minuten:4d} min  ({ort_start[2]})")
     zeilen.append({"km": km, "minuten": minuten})
-    time.sleep(1)   # kurze Pause, damit wir die API nicht überlasten (Fair Use)
+    time.sleep(1)   # short pause so we don't overload the API (fair use)
 
 df = pd.DataFrame(zeilen)
 
-# Lineare Regression wie in Übung 05: Y = b0 + b1 * X
+# Linear regression as in exercise 05: Y = b0 + b1 * X
 modell = LinearRegression()
 modell.fit(df[["km"]], df["minuten"])
 a = modell.intercept_
 b = modell.coef_[0]
 
 print()
-print(f"Ergebnis: Minuten = {a:.1f} + {b:.2f} * km")
-print(f"In api.py eintragen: PENDEL_A = {a:.1f} und PENDEL_B = {b:.2f}")
+print(f"Result: minutes = {a:.1f} + {b:.2f} * km")
+print(f"Enter in api.py: PENDEL_A = {a:.1f} and PENDEL_B = {b:.2f}")
 
-# Wie gut passt die Gerade? Mittlere Abweichung in Minuten
+# How well does the line fit? Mean deviation in minutes
 df["geschaetzt"] = modell.predict(df[["km"]])
 abweichung = (df["minuten"] - df["geschaetzt"]).abs().mean()
-print(f"Mittlere Abweichung der Schätzung: {abweichung:.0f} Minuten")
+print(f"Mean deviation of the estimate: {abweichung:.0f} minutes")
