@@ -1,10 +1,10 @@
 /*
-  style.css – Aussehen der eigenen HTML-Bausteine in app.py (Arbeitspaket 4/5).
- KI-Hinweis: Das Design hat Ivan gestaltet; Claude (Anthropic) wurde
-  teilweise genutzt, für Entwürfe und einzelne CSS-Regeln.
-  app.py lädt diese Datei einmal mit st.html(). Farben wie in .streamlit/config.toml.
-  Achtung: keine spitzen Klammern in dieser Datei, auch nicht in Kommentaren. Streamlit hält
-  sie für HTML-Tags und lädt dann das ganze CSS nicht.
+  style.css – look of our own HTML building blocks in app.py (work package 4/5).
+ AI note: Ivan designed the look; Claude (Anthropic) was
+  partly used, for drafts and individual CSS rules.
+  app.py loads this file once with st.html(). Colours as in .streamlit/config.toml.
+  Caution: no angle brackets in this file, not even in comments. Streamlit takes
+  them for HTML tags and then doesn't load the whole CSS.
 */
 
 :root {
@@ -15,15 +15,15 @@
   --rot: #d52b1e;
 }
 
-/* Zahlen gleich breit, damit sie sauber untereinander stehen */
+/* Numbers of equal width so they line up neatly below each other */
 .zahl, .tabelle td, .karte td { font-variant-numeric: tabular-nums; }
 
-/* ---------- Überschriften von Streamlit ---------- */
+/* ---------- Streamlit headings ---------- */
 h1 { font-weight: 800 !important; letter-spacing: -0.03em; }
 h2 { font-weight: 800 !important; letter-spacing: -0.02em; }
 h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid var(--schwarz); padding-top: 0.75rem !important; margin-top: 1.25rem; }
 
-/* ---------- Schrittanzeige: vier Balken, der aktuelle rot ---------- */
+/* ---------- Step indicator: four bars, the current one red ---------- */
 .schritte { display: flex; gap: 0.35rem; margin: 0.25rem 0 2.5rem; }
 .schritt {
   flex: 1; border-top: 4px solid var(--linie); padding-top: 0.45rem;
@@ -33,14 +33,14 @@ h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid
 .schritt.fertig { border-top-color: var(--schwarz); color: var(--schwarz); }
 .schritt.aktiv { border-top-color: var(--rot); color: var(--schwarz); font-weight: 600; }
 
-/* ---------- Referenz: heutiger Wohnort ---------- */
+/* ---------- Reference: current home ---------- */
 .referenz {
   border-top: 1px solid var(--schwarz); border-bottom: 1px solid var(--linie);
   padding: 0.55rem 0; margin: 0.5rem 0 1.75rem; color: var(--schwarz);
 }
 .referenz .titel { color: var(--grau); font-size: 0.85rem; }
 
-/* ---------- Karte einer Gemeinde (Bewerten): oben ein dicker Strich, sonst nur Linien ---------- */
+/* ---------- Card of a municipality (Rate): a thick line at the top, otherwise only lines ---------- */
 .karte { border-top: 4px solid var(--schwarz); padding: 0.5rem 0 0.25rem; margin-bottom: 0.4rem; }
 .karte .kopf { display: flex; justify-content: space-between; align-items: baseline; padding: 0.2rem 0 0.55rem; }
 .karte .name { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
@@ -51,17 +51,17 @@ h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid
 .karte td.diff { text-align: right; width: 5.5rem; font-size: 0.85rem; }
 .karte tr.total td { font-weight: 700; border-top: 2px solid var(--schwarz); }
 
-/* Gefällt: Kopf schwarz hinterlegt. Gefällt nicht: Karte blass. */
+/* Like: header with black background. Don't like: card faded. */
 .karte.gefaellt { padding-top: 0; }
 .karte.gefaellt .kopf { background: var(--schwarz); color: var(--weiss); padding: 0.4rem 0.6rem; margin-bottom: 0.3rem; }
 .karte.gefaellt .kanton { color: #bdbdbd; }
 .karte.gefaellt-nicht { opacity: 0.45; }
 
-/* Unterschied zum heutigen Wohnort: besser = schwarz und fett, teurer oder länger = rot */
+/* Difference to the current home: better = black and bold, more expensive or longer = red */
 .besser { color: var(--schwarz); font-weight: 700; }
 .schlechter { color: var(--rot); }
 
-/* ---------- Ergebnis: grosse Zahl zwischen zwei Strichen ---------- */
+/* ---------- Result: large number between two lines ---------- */
 .ergebnis {
   border-top: 6px solid var(--schwarz);
   padding: 0.9rem 0 0.4rem; margin: 0.5rem 0 1rem;
@@ -70,7 +70,7 @@ h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid
 .ergebnis .gross { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin: 0.35rem 0 0.7rem; }
 .ergebnis .zusatz { max-width: 40rem; }
 
-/* ---------- Tabellen (Vergleich und Rangliste) ---------- */
+/* ---------- Tables (comparison and ranking) ---------- */
 .tabelle { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin-bottom: 0.5rem; }
 .tabelle th {
   text-align: right; font-weight: 600; color: var(--grau); font-size: 0.82rem;
@@ -81,9 +81,9 @@ h3 { font-weight: 700 !important; letter-spacing: -0.01em; border-top: 1px solid
 .tabelle tr.summe td { font-weight: 700; border-top: 2px solid var(--schwarz); }
 .tabelle .klein { color: var(--grau); font-size: 0.82rem; }
 
-/* Rangliste: grosse Platznummer, Gemeinde linksbündig */
+/* Ranking: large rank number, municipality left-aligned */
 .rangliste th:nth-child(2), .rangliste td:nth-child(2) { text-align: left; }
 .rangliste td:first-child { font-weight: 800; width: 2rem; }
 
-/* «Gefällt nicht» ausgewählt: schwarz statt rot (Streamlit gibt jedem Knopf die Klasse st-key- plus seinen key) */
+/* «Don't like» selected: black instead of red (Streamlit gives every button the class st-key- plus its key) */
 [class*="st-key-nein_"] button[kind="primary"] { background: var(--schwarz); border-color: var(--schwarz); }

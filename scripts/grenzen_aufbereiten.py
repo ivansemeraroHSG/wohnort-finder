@@ -1,5 +1,5 @@
 """
-grenzen_aufbereiten.py passt die BFS-Gemeindegrenzen (Stand 1.1.2025) an die Gemeinden 2026 an
+grenzen_aufbereiten.py adapts the BFS municipal boundaries (as of 1.1.2025) to the municipalities 2026
 """
 
 import json
@@ -12,11 +12,11 @@ QUELLE = ORDNER / "data" / "raw" / "gemeindegrenzen" / "Communes_K4_20250101_432
 GEMEINDEN = ORDNER / "data" / "raw" / "gemeinden_2026.csv"
 ZIEL = ORDNER / "data" / "gemeindegrenzen_2026.geojson"
 
-# Gemeinden, die zwischen dem 1.1.2025 und dem 1.1.2026 fusioniert haben oder
-# eine neue BFS-Nummer bekamen: alte Nummer -> neue Nummer
-# Quelle: Amtliches Gemeindeverzeichnis BFS, Mutationen 2025
+# Municipalities that merged between 1.1.2025 and 1.1.2026 or
+# received a new BFS number: old number -> new number
+# Source: official BFS register of municipalities, mutations 2025
 FUSIONEN = {
-    700: 6831,    # Moutier wechselt von BE zu JU
+    700: 6831,    # Moutier moves from BE to JU
     2016: 2056,   # Fétigny -> Fétigny-Ménières
     2027: 2056,   # Ménières -> Fétigny-Ménières
     2278: 2262,   # Ulmiz -> Gurmels
@@ -32,12 +32,12 @@ FUSIONEN = {
     5207: 5395,   # Novaggio -> Lema
 }
 
-# Grenzen 2025 einlesen
+# Read boundaries 2025
 with open(QUELLE, encoding="utf-8") as datei:
     grenzen_2025 = json.load(datei)
 
-# Alle Flächen pro Gemeinde 2026 sammeln (Dictionary: neue BFS-Nummer -> Liste von Flächen)
-# Bei einer Fusion landen die Flächen mehrerer alter Gemeinden bei derselben neuen Nummer
+# Collect all areas per municipality 2026 (dictionary: new BFS number -> list of areas)
+# In a merger the areas of several old municipalities end up under the same new number
 flaechen = {}
 for gemeinde in grenzen_2025["features"]:
     alte_nr = gemeinde["properties"]["GDENR"]
@@ -48,8 +48,8 @@ for gemeinde in grenzen_2025["features"]:
     if neue_nr not in flaechen:
         flaechen[neue_nr] = []
 
-    # Eine Gemeinde ist ein «Polygon» (eine Fläche) oder ein «MultiPolygon» (mehrere Flächen)
-    # Wir speichern immer eine Liste von Flächen
+    # A municipality is a «Polygon» (one area) or a «MultiPolygon» (several areas)
+    # We always store a list of areas
     geometrie = gemeinde["geometry"]
     if geometrie["type"] == "Polygon":
         flaechen[neue_nr].append(geometrie["coordinates"])
@@ -57,13 +57,13 @@ for gemeinde in grenzen_2025["features"]:
         for polygon in geometrie["coordinates"]:
             flaechen[neue_nr].append(polygon)
 
-# Namen der Gemeinden 2026 (Dictionary: BFS-Nummer -> Name)
+# Names of the municipalities 2026 (dictionary: BFS number -> name)
 gemeinden = pd.read_csv(GEMEINDEN)
 namen = {}
 for nr, name in zip(gemeinden["BfsCode"], gemeinden["Name"]):
     namen[nr] = name
 
-# Neue GeoJSON-Datei zusammenbauen: eine Fläche pro Gemeinde 2026
+# Assemble the new GeoJSON file: one area per municipality 2026
 features = []
 for bfs_nr in flaechen:
     features.append({
@@ -74,11 +74,11 @@ for bfs_nr in flaechen:
 with open(ZIEL, "w", encoding="utf-8") as datei:
     json.dump({"type": "FeatureCollection", "features": features}, datei)
 
-# Kontrolle: Jede Gemeinde der Liste 2026 braucht genau eine Fläche
+# Check: every municipality of the 2026 list needs exactly one area
 ohne_flaeche = []
 for nr in namen:
     if nr not in flaechen:
         ohne_flaeche.append(nr)
-print("Flächen 2025:", len(grenzen_2025["features"]), "| Gemeinden 2026:", len(features))
-print("Gemeinden ohne Fläche:", ohne_flaeche)
-print("Fertig:", ZIEL)
+print("Areas 2025:", len(grenzen_2025["features"]), "| municipalities 2026:", len(features))
+print("Municipalities without area:", ohne_flaeche)
+print("Done:", ZIEL)

@@ -1,16 +1,16 @@
-# Aussehen der App: Schweizer Grafik, Weiss, Schwarz und ein Rot (Farben wie in style.css).
-# Design von Ivan, teilweise mit Claude (Anthropic) erarbeitet.
+# Look of the app: Swiss graphic design, white, black and one red (colours as in style.css).
+# Design by Ivan, partly developed with Claude (Anthropic).
 [theme]
 base = "light"
-primaryColor = "#d52b1e"            # Rot für Hauptknöpfe und Regler
+primaryColor = "#d52b1e"            # red for main buttons and sliders
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f2f2f2"
 textColor = "#111111"
 borderColor = "#d4d4d4"
-baseRadius = "0rem"                 # keine runden Ecken
+baseRadius = "0rem"                 # no rounded corners
 font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap"
 headingFont = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap"
 
 [browser]
-# Keine Nutzungsstatistik an Streamlit senden
+# Don't send usage statistics to Streamlit
 gatherUsageStats = false

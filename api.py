@@ -1,13 +1,13 @@
 """
-api.py Arbeitsort und Pendeln: Koordinaten, Pendelzeiten und Pendelkosten (Arbeitspaket 2)
-Die Abfrage bei openrouteservice haben wir selbst umgesetzt.
+api.py Workplace and commuting: coordinates, commute times and commute costs (work package 2)
+We implemented the openrouteservice query ourselves.
 
-Genutzte APIs (alle kostenlos):
-- swisstopo SearchServer:  Adresse -> Koordinaten (GET, wie in Übung 6/7)
-- transport.opendata.ch:   ÖV-Verbindungen (GET, wie in Übung 7)
-- openrouteservice:        Fahrzeit mit Auto und Velo (POST, braucht einen Schlüssel).
-  Der Schlüssel steht lokal in .streamlit/secrets.toml, online in den Einstellungen
-  von Streamlit Cloud (st.secrets, wie in der Streamlit-Demo von Übung 7
+APIs used (all free):
+- swisstopo SearchServer:  address -> coordinates (GET, as in exercise 6/7)
+- transport.opendata.ch:   public transport connections (GET, as in exercise 7)
+- openrouteservice:        travel time by car and bike (POST, needs a key).
+  The key is stored locally in .streamlit/secrets.toml, online in the settings
+  of Streamlit Cloud (st.secrets, as in the Streamlit demo of exercise 7
 """
 
 import math
@@ -24,55 +24,55 @@ SWISSTOPO_URL = "https://api3.geo.admin.ch/rest/services/api/SearchServer"
 TRANSPORT_URL = "https://transport.opendata.ch/v1/connections"
 ORS_URL = "https://api.openrouteservice.org/v2/matrix/"
 
-# --- Einstellungen für die Abfragen ---
-TIMEOUT_SEK = 10        # so lange auf eine Antwort warten, dann aufgeben
-ORS_TIMEOUT_SEK = 30    # openrouteservice rechnet alle Gemeinden auf einmal, das dauert länger
-ABFAHRT = "07:30"       # gleiche Abfahrtszeit für alle Gemeinden, damit man sie vergleichen kann
-ANZAHL_LIVE = 50        # so viele nahe Gemeinden fragen wir live ab (Fair Use der API)
-PAUSE_SEK = 0.2         # kurze Pause zwischen zwei Abfragen (Fair Use)
-MAX_FEHLER = 3          # so viele Fehler hintereinander: API gestört, wir hören auf
-KEINE_VERBINDUNG = -1   # API hat geantwortet, aber keine passende Verbindung gefunden
-ZUGANG_MIN = 5          # Fussweg von zu Hause zur Haltestelle; der Fahrplan rechnet ab Haltestelle
+# --- Settings for the queries ---
+TIMEOUT_SEK = 10        # wait this long for an answer, then give up
+ORS_TIMEOUT_SEK = 30    # openrouteservice calculates all municipalities at once, which takes longer
+ABFAHRT = "07:30"       # same departure time for all municipalities so they can be compared
+ANZAHL_LIVE = 50        # this many nearby municipalities are queried live (fair use of the API)
+PAUSE_SEK = 0.2         # short pause between two queries (fair use)
+MAX_FEHLER = 3          # this many errors in a row: API disrupted, we stop
+KEINE_VERBINDUNG = -1   # API answered, but found no suitable connection
+ZUGANG_MIN = 5          # walk from home to the stop; the timetable counts from the stop
 
-# Bahn-Betriebspunkte (z. B. Weichen) sind keine Haltestellen. swisstopo schreibt
-# das ins Feld «detail»; solche Treffer überspringen wir.
+# Railway operating points (e.g. switches) are not stops. swisstopo writes
+# this into the field «detail»; we skip such hits.
 KEINE_HALTESTELLE = ["spurwechsel", "betriebspunkt", "anschlusspunkt", "abzweigung", "dienststation"]
 
-# Findet der Fahrplan zum Gemeindenamen einen Ort, der weiter als 15 km vom
-# Gemeinde-Mittelpunkt entfernt ist, war es der falsche Ort (z. B. eine gleichnamige Strasse).
+# If the timetable finds a place for the municipality name that is more than 15 km from the
+# municipality's centre, it was the wrong place (e.g. a street with the same name).
 MAX_ABSTAND_KM = 15
 
-# --- Schätzung, wenn wir keine echte Zeit haben ---
-# ÖV-Minuten = PENDEL_A + PENDEL_B × km Luftlinie.
-# Die Werte stammen aus scripts/pendel_kalibrieren.py (lineare Regression über echte
-# ÖV-Verbindungen, 20.11.2026). Die Formel gibt eher zu kurze Zeiten; darum fragen wir
-# die Gemeinden, die man in der App sieht, live ab.
-PENDEL_A = 7.5     # Minuten fix: zur Haltestelle gehen, warten
-PENDEL_B = 0.76    # Minuten pro km Luftlinie
-# Strassen sind länger als die Luftlinie: Strassen-km = Luftlinie × 1.35
+# --- Estimate when we have no real time ---
+# Public transport minutes = PENDEL_A + PENDEL_B × km straight-line distance.
+# The values come from scripts/pendel_kalibrieren.py (linear regression over real
+# public transport connections, 20.11.2026). The formula tends to give times that are too short; that is why
+# we query the municipalities shown in the app live.
+PENDEL_A = 7.5     # fixed minutes: walking to the stop, waiting
+PENDEL_B = 0.76    # minutes per km straight-line distance
+# Roads are longer than the straight line: road km = straight line × 1.35
 UMWEG = 1.35
-# Durchschnittstempo für die Schätzung (km/h)
+# Average speed for the estimate (km/h)
 TEMPO_KMH = {"auto": 76, "velo": 18}
 
 # --- openrouteservice ---
 ORS_PROFIL = {"auto": "driving-car", "velo": "cycling-regular"}
-VELO_MAX_KM = 25   # Velo nur für Gemeinden bis 25 km Luftlinie abfragen (weiter fährt kaum jemand)
+VELO_MAX_KM = 25   # only query bike for municipalities up to 25 km straight-line distance (hardly anyone cycles further)
 
 ERDRADIUS_KM = 6371
 
 
 def geocode(adresse):
     """
-    Sucht eine Adresse bei swisstopo.
+    Looks up an address at swisstopo.
 
-    Rückgabe: (lat, lon, gefundener Name) oder None, wenn nichts gefunden wurde.
+    Returns: (lat, lon, name found) or None if nothing was found.
     """
     params = {}
     params["searchText"] = adresse
     params["type"] = "locations"
     try:
         r = requests.get(SWISSTOPO_URL, params=params, timeout=TIMEOUT_SEK)
-    except requests.exceptions.RequestException:   # z. B. kein Internet
+    except requests.exceptions.RequestException:   # e.g. no internet
         return None
     if r.status_code != 200:
         return None
@@ -80,7 +80,7 @@ def geocode(adresse):
     if len(treffer) == 0:
         return None
 
-    # swisstopo liefert den besten Treffer zuerst. Betriebspunkte überspringen wir.
+    # swisstopo returns the best hit first. We skip operating points.
     attrs = treffer[0]["attrs"]
     for eintrag in treffer:
         detail = eintrag["attrs"].get("detail", "")
@@ -92,7 +92,7 @@ def geocode(adresse):
             attrs = eintrag["attrs"]
             break
 
-    # Der Name enthält HTML wie <b>Zürich</b> <i>train</i>: <i>…</i> ganz weg, <b> und </b> weg
+    # The name contains HTML like <b>Zürich</b> <i>train</i>: <i>…</i> removed entirely, <b> and </b> removed
     name = attrs["label"]
     while "<i>" in name and "</i>" in name:
         start = name.index("<i>")
@@ -103,9 +103,9 @@ def geocode(adresse):
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
-    """Luftlinie in km zwischen zwei Punkten (Haversine-Formel, de.wikipedia.org/wiki/Haversine-Formel)."""
-    # Die Erde ist eine Kugel, darum reicht Pythagoras nicht.
-    # clau.sin und math.cos rechnen in Radiant, nicht in Grad.
+    """Straight-line distance in km between two points (haversine formula, en.wikipedia.org/wiki/Haversine_formula)."""
+    # The earth is a sphere, so Pythagoras is not enough.
+    # math.sin and math.cos work in radians, not in degrees.
     lat1 = math.radians(lat1)
     lon1 = math.radians(lon1)
     lat2 = math.radians(lat2)
@@ -117,7 +117,7 @@ def haversine_km(lat1, lon1, lat2, lon2):
 
 
 def dauer_in_minuten(dauer):
-    """Fahrzeit von transport.opendata.ch in Minuten, z. B. "00d01:12:00" -> 72."""
+    """Travel time from transport.opendata.ch in minutes, e.g. "00d01:12:00" -> 72."""
     tage = int(dauer[0:2])
     stunden = int(dauer[3:5])
     minuten = int(dauer[6:8])
@@ -125,39 +125,39 @@ def dauer_in_minuten(dauer):
 
 
 def naechster_montag():
-    """Datum des nächsten Montags als Text, z. B. "2026-11-30"."""
+    """Date of next Monday as text, e.g. "2026-11-30"."""
     heute = date.today()
-    tage_bis_montag = 7 - heute.weekday()   # weekday(): Montag = 0, Sonntag = 6
+    tage_bis_montag = 7 - heute.weekday()   # weekday(): Monday = 0, Sunday = 6
     return (heute + timedelta(days=tage_bis_montag)).isoformat()
 
 
 def oev_ortsname(name):
-    """Gemeindename in Fahrplan-Schreibweise, z. B. "Kilchberg (ZH)" -> "Kilchberg ZH"."""
+    """Municipality name in timetable spelling, e.g. "Kilchberg (ZH)" -> "Kilchberg ZH"."""
     return name.replace(" (", " ").replace(")", "")
 
 
 def live_oev_minuten(gemeinde_name, gemeinde_lat, gemeinde_lon, ziel):
     """
-    Echte ÖV-Fahrzeit von einer Gemeinde zum Arbeitsort (nächster Montag, 07:30).
+    Real public transport travel time from a municipality to the workplace (next Monday, 07:30).
 
-    Parameter:
-        gemeinde_name: Name der Gemeinde, z. B. "Uster"
-        gemeinde_lat, gemeinde_lon: Mittelpunkt der Gemeinde (zur Kontrolle)
-        ziel: Arbeitsort als Text "lat,lon"
+    Parameters:
+        gemeinde_name: name of the municipality, e.g. "Uster"
+        gemeinde_lat, gemeinde_lon: centre of the municipality (for checking)
+        ziel: workplace as text "lat,lon"
 
-    Rückgabe: Minuten der schnellsten Verbindung, KEINE_VERBINDUNG oder None (API nicht erreichbar)
+    Returns: minutes of the fastest connection, KEINE_VERBINDUNG or None (API not reachable)
     """
     params = {}
     params["from"] = oev_ortsname(gemeinde_name)
     params["to"] = ziel
     params["date"] = naechster_montag()
     params["time"] = ABFAHRT
-    params["limit"] = 4   # vier Verbindungen, davon nehmen wir die schnellste
+    params["limit"] = 4   # four connections, of which we take the fastest
     try:
         r = requests.get(TRANSPORT_URL, params=params, timeout=TIMEOUT_SEK)
     except requests.exceptions.RequestException:
         return None
-    # 429 = zu viele Anfragen, ab 500 = Störung beim Server
+    # 429 = too many requests, 500 and above = server problem
     if r.status_code == 429 or r.status_code >= 500:
         return None
     if r.status_code != 200:
@@ -166,7 +166,7 @@ def live_oev_minuten(gemeinde_name, gemeinde_lat, gemeinde_lon, ziel):
     if len(verbindungen) == 0:
         return KEINE_VERBINDUNG
 
-    # Kontrolle: Liegt die Start-Haltestelle wirklich in der Nähe der Gemeinde?
+    # Check: is the departure stop really close to the municipality?
     haltestelle = verbindungen[0]["from"]["station"]["coordinate"]   # x = lat, y = lon
     if haltestelle["x"] is not None:
         abstand = haversine_km(gemeinde_lat, gemeinde_lon, haltestelle["x"], haltestelle["y"])
@@ -183,20 +183,20 @@ def live_oev_minuten(gemeinde_name, gemeinde_lat, gemeinde_lon, ziel):
 
 def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
     """
-    ÖV-Pendelzeit von jeder Gemeinde zum Arbeitsort.
+    Public transport commute time from each municipality to the workplace.
 
-    Live abgefragt werden die ANZAHL_LIVE nächsten Gemeinden und alle Gemeinden in
-    extra_nrs (die, die man in der App sieht). Alle anderen schätzen wir aus der Luftlinie.
-    Echte Zeiten kommen in den Cache, damit wir nicht zweimal fragen.
+    Queried live are the ANZAHL_LIVE nearest municipalities and all municipalities in
+    extra_nrs (the ones shown in the app). All others we estimate from the straight-line distance.
+    Real times go into the cache so we don't ask twice.
 
-    Parameter:
-        gemeinden:   DataFrame mit bfs_nr, name, lat, lon
-        extra_nrs:   Liste mit BFS-Nummern, die zusätzlich live abgefragt werden
-        fortschritt: optional ein Fortschrittsbalken (st.progress) aus app.py
+    Parameters:
+        gemeinden:   DataFrame with bfs_nr, name, lat, lon
+        extra_nrs:   list of BFS numbers that are additionally queried live
+        fortschritt: optionally a progress bar (st.progress) from app.py
 
-    Rückgabe: DataFrame mit bfs_nr, km, pendel_min, geschaetzt
+    Returns: DataFrame with bfs_nr, km, pendel_min, geschaetzt
     """
-    # Zuerst bekommt jede Gemeinde eine Schätzung; dafür braucht es kein Internet.
+    # First every municipality gets an estimate; this needs no internet.
     luftlinie = []
     for lat, lon in zip(gemeinden["lat"], gemeinden["lon"]):
         luftlinie.append(haversine_km(ziel_lat, ziel_lon, lat, lon))
@@ -206,11 +206,11 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
     zeiten["lat"] = gemeinden["lat"]
     zeiten["lon"] = gemeinden["lon"]
     zeiten["luftlinie"] = luftlinie
-    zeiten["km"] = (zeiten["luftlinie"] * UMWEG).round(1)   # Strecken-km fürs Abo (Näherung)
+    zeiten["km"] = (zeiten["luftlinie"] * UMWEG).round(1)   # route km for the travel pass (approximation)
     zeiten["pendel_min"] = (PENDEL_A + PENDEL_B * zeiten["luftlinie"]).round()
     zeiten["geschaetzt"] = True
 
-    # Zeiten, die schon im Cache stehen (bfs_nr -> Minuten)
+    # Times that are already in the cache (bfs_nr -> minutes)
     ziel = f"{ziel_lat:.4f},{ziel_lon:.4f}"
     con = get_cache_connection()
     cache = pd.read_sql("SELECT bfs_nr, minuten FROM oev_zeiten WHERE ziel = ?", con, params=(ziel,))
@@ -218,7 +218,7 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
     for bfs_nr, minuten in zip(cache["bfs_nr"], cache["minuten"]):
         bekannt[bfs_nr] = minuten
 
-    # Live fragen wir nur, was noch nicht im Cache steht: die nächsten Gemeinden und extra_nrs
+    # We only query live what is not yet in the cache: the nearest municipalities and extra_nrs
     naechste = zeiten.sort_values("luftlinie").head(ANZAHL_LIVE)
     if extra_nrs is not None:
         extra = zeiten[zeiten["bfs_nr"].isin(extra_nrs)]
@@ -226,7 +226,7 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
     fehler_hintereinander = 0
     erledigt = 0
     for bfs_nr, name, lat, lon in zip(naechste["bfs_nr"], naechste["name"], naechste["lat"], naechste["lon"]):
-        if fehler_hintereinander >= MAX_FEHLER:   # API gestört: Rest bleibt geschätzt
+        if fehler_hintereinander >= MAX_FEHLER:   # API disrupted: the rest stays estimated
             break
         if bfs_nr not in bekannt:
             minuten = live_oev_minuten(name, lat, lon, ziel)
@@ -244,7 +244,7 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
             fortschritt.progress(erledigt / len(naechste))
     con.close()
 
-    # Bei KEINE_VERBINDUNG bleibt die Schätzung stehen
+    # With KEINE_VERBINDUNG the estimate remains
     for index in zeiten.index:
         bfs_nr = zeiten.loc[index, "bfs_nr"]
         if bfs_nr in bekannt and bekannt[bfs_nr] != KEINE_VERBINDUNG:
@@ -255,38 +255,38 @@ def oev_zeiten(ziel_lat, ziel_lon, gemeinden, extra_nrs=None, fortschritt=None):
 
 
 def ors_schluessel():
-    """Schlüssel für openrouteservice aus den Streamlit-Secrets, sonst None."""
+    """Key for openrouteservice from the Streamlit secrets, otherwise None."""
     try:
         return st.secrets["ORS_KEY"]
-    except (KeyError, FileNotFoundError):   # secrets.toml oder der Eintrag fehlt
+    except (KeyError, FileNotFoundError):   # secrets.toml or the entry is missing
         return None
 
 
 def ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel):
     """
-    Eine Anfrage an openrouteservice: Fahrzeit und Strassen-km von allen Kandidaten zum Arbeitsort.
+    One request to openrouteservice: travel time and road km from all candidates to the workplace.
 
-    Rückgabe: DataFrame mit bfs_nr, minuten, km oder None bei einem Fehler
+    Returns: DataFrame with bfs_nr, minuten, km or None on an error
     """
     schluessel = ors_schluessel()
     if schluessel is None:
         return None
 
-    # Liste aller Orte. openrouteservice will [lon, lat], also umgekehrt als swisstopo.
-    # Ort Nummer 0 ist der Arbeitsort, danach kommen die Gemeinden (Nummer 1, 2, 3 ...).
+    # List of all places. openrouteservice wants [lon, lat], i.e. the other way round from swisstopo.
+    # Place number 0 is the workplace, then come the municipalities (number 1, 2, 3 ...).
     orte = [[ziel_lon, ziel_lat]]
     for lat, lon in zip(kandidaten["lat"], kandidaten["lon"]):
         orte.append([lon, lat])
 
     anfrage = {}
     anfrage["locations"] = orte
-    anfrage["sources"] = list(range(1, len(orte)))   # Start: alle Gemeinden
-    anfrage["destinations"] = [0]                    # Ziel: nur der Arbeitsort
-    anfrage["metrics"] = ["duration", "distance"]    # Zeit und Distanz
+    anfrage["sources"] = list(range(1, len(orte)))   # start: all municipalities
+    anfrage["destinations"] = [0]                    # destination: only the workplace
+    anfrage["metrics"] = ["duration", "distance"]    # time and distance
     anfrage["units"] = "km"
 
-    # POST statt GET, weil die Liste der Orte zu lang für die Adresszeile ist.
-    # Der Schlüssel kommt in den Header (wie beim Yelp-Beispiel in Übung 7).
+    # POST instead of GET because the list of places is too long for the address bar.
+    # The key goes into the header (as in the Yelp example in exercise 7).
     headers = {"Authorization": schluessel}
     try:
         r = requests.post(ORS_URL + ORS_PROFIL[verkehrsmittel], json=anfrage,
@@ -296,11 +296,11 @@ def ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel):
     if r.status_code != 200:
         return None
 
-    # Pro Gemeinde eine Liste mit genau einem Wert, weil es nur ein Ziel gibt
+    # One list per municipality with exactly one value, because there is only one destination
     antwort = r.json()
     zeilen = []
     for bfs_nr, dauer, distanz in zip(kandidaten["bfs_nr"], antwort["durations"], antwort["distances"]):
-        if dauer[0] is not None:   # None = keine Route gefunden, z. B. autofreie Gemeinde
+        if dauer[0] is not None:   # None = no route found, e.g. car-free municipality
             zeilen.append({"bfs_nr": int(bfs_nr), "minuten": dauer[0] / 60, "km": distanz[0]})
     if len(zeilen) == 0:
         return None
@@ -309,15 +309,15 @@ def ors_abfrage(ziel_lat, ziel_lon, kandidaten, verkehrsmittel):
 
 def route_zeiten(ziel_lat, ziel_lon, gemeinden, verkehrsmittel):
     """
-    Fahrzeit und Strassen-km mit Auto oder Velo von jeder Gemeinde zum Arbeitsort.
+    Travel time and road km by car or bike from each municipality to the workplace.
 
-    Parameter:
-        gemeinden:      DataFrame mit bfs_nr, lat, lon
-        verkehrsmittel: "auto" oder "velo"
+    Parameters:
+        gemeinden:      DataFrame with bfs_nr, lat, lon
+        verkehrsmittel: "auto" or "velo"
 
-    Rückgabe: DataFrame mit bfs_nr, km, pendel_min, geschaetzt
+    Returns: DataFrame with bfs_nr, km, pendel_min, geschaetzt
     """
-    # Schätzung aus der Luftlinie, falls openrouteservice nicht antwortet
+    # Estimate from the straight-line distance in case openrouteservice doesn't answer
     luftlinie = []
     for lat, lon in zip(gemeinden["lat"], gemeinden["lon"]):
         luftlinie.append(haversine_km(ziel_lat, ziel_lon, lat, lon))
@@ -330,7 +330,7 @@ def route_zeiten(ziel_lat, ziel_lon, gemeinden, verkehrsmittel):
     zeiten["pendel_min"] = (zeiten["km"] / TEMPO_KMH[verkehrsmittel] * 60).round()
     zeiten["geschaetzt"] = True
 
-    # openrouteservice nur fragen, wenn für diesen Arbeitsort noch nichts im Cache steht
+    # Only ask openrouteservice if there is nothing in the cache for this workplace yet
     ziel = f"{ziel_lat:.4f},{ziel_lon:.4f}"
     con = get_cache_connection()
     echte = pd.read_sql("SELECT bfs_nr, minuten, km FROM route_cache WHERE ziel = ? AND profil = ?",
@@ -360,16 +360,16 @@ def route_zeiten(ziel_lat, ziel_lon, gemeinden, verkehrsmittel):
 
 def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, fortschritt=None):
     """
-    Pendelzeit und Pendelkosten pro Jahr für alle Gemeinden und alle gewählten Verkehrsmittel.
-    Pro Gemeinde wählen wir das beste Verkehrsmittel (siehe bestes_verkehrsmittel).
+    Commute time and commute costs per year for all municipalities and all chosen means of transport.
+    For each municipality we pick the best means of transport (see bestes_verkehrsmittel).
 
-    Parameter:
-        eingaben:  Dictionary aus app.py mit verkehrsmittel (Liste), buerotage, hat_auto,
-                   oev_abo und max_pendel
-        extra_nrs: BFS-Nummern, für die wir die ÖV-Zeit sicher live abfragen
+    Parameters:
+        eingaben:  dictionary from app.py with verkehrsmittel (list), buerotage, hat_auto,
+                   oev_abo and max_pendel
+        extra_nrs: BFS numbers for which we definitely query the public transport time live
 
-    Rückgabe: DataFrame mit bfs_nr, pro Verkehrsmittel <vm>_min, <vm>_chf, <vm>_geschaetzt
-              und für das beste: verkehrsmittel, pendel_min, pendel_chf, geschaetzt
+    Returns: DataFrame with bfs_nr, per means of transport <vm>_min, <vm>_chf, <vm>_geschaetzt
+             and for the best one: verkehrsmittel, pendel_min, pendel_chf, geschaetzt
     """
     pendel = pd.DataFrame()
     pendel["bfs_nr"] = gemeinden["bfs_nr"]
@@ -387,9 +387,9 @@ def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, f
             elif vm == "auto":
                 kosten.append(auto_kosten(km, eingaben["buerotage"], eingaben["hat_auto"]))
             else:
-                kosten.append(0)   # Velo fahren kostet (fast) nichts
+                kosten.append(0)   # cycling costs (almost) nothing
 
-        # Spalten umbenennen, z. B. pendel_min -> oev_min, und an die Tabelle anhängen
+        # Rename columns, e.g. pendel_min -> oev_min, and append them to the table
         spalten = pd.DataFrame()
         spalten["bfs_nr"] = zeiten["bfs_nr"]
         spalten[vm + "_min"] = zeiten["pendel_min"]
@@ -397,7 +397,7 @@ def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, f
         spalten[vm + "_geschaetzt"] = zeiten["geschaetzt"]
         pendel = pendel.merge(spalten, on="bfs_nr")
 
-    # Pro Gemeinde das beste Verkehrsmittel und seine Werte
+    # For each municipality the best means of transport and its values
     beste = []
     for index in pendel.index:
         beste.append(bestes_verkehrsmittel(pendel.loc[index], eingaben["verkehrsmittel"], eingaben["max_pendel"]))
@@ -417,17 +417,17 @@ def pendeln_berechnen(ziel_lat, ziel_lon, gemeinden, eingaben, extra_nrs=None, f
 
 def bestes_verkehrsmittel(zeile, verkehrsmittel, max_pendel):
     """
-    Das günstigste Verkehrsmittel innerhalb der maximalen Pendelzeit; passt keines, das schnellste.
+    The cheapest means of transport within the maximum commute time; if none fits, the fastest.
 
-    zeile ist eine Zeile aus pendeln_berechnen mit den Spalten <vm>_min und <vm>_chf.
+    zeile is a row from pendeln_berechnen with the columns <vm>_min and <vm>_chf.
     """
-    # Zuerst: das schnellste (falls keines in die maximale Pendelzeit passt)
+    # First: the fastest (in case none fits into the maximum commute time)
     schnellstes = verkehrsmittel[0]
     for vm in verkehrsmittel:
         if zeile[vm + "_min"] < zeile[schnellstes + "_min"]:
             schnellstes = vm
 
-    # Dann: das günstigste von denen, die in die maximale Pendelzeit passen
+    # Then: the cheapest of those that fit into the maximum commute time
     guenstigstes = None
     for vm in verkehrsmittel:
         if zeile[vm + "_min"] <= max_pendel:
@@ -439,9 +439,9 @@ def bestes_verkehrsmittel(zeile, verkehrsmittel, max_pendel):
     return guenstigstes
 
 
-# --- Kurzer Test: läuft nur bei "python api.py", nicht wenn app.py die Datei importiert ---
+# --- Quick test: only runs with "python api.py", not when app.py imports the file ---
 if __name__ == "__main__":
     for adresse in ["Bahnhofstrasse 1, Zürich", "Zürich HB", "Wetzikon", "asdfghjkl"]:
-        print(adresse, "->", geocode(adresse))   # Unsinn soll None geben, nicht abstürzen
-    print("Zürich-Bern km (ca. 95):", round(haversine_km(47.378, 8.540, 46.949, 7.439), 1))
-    print("00d01:12:00 ->", dauer_in_minuten("00d01:12:00"), "Minuten (erwartet 72)")
+        print(adresse, "->", geocode(adresse))   # nonsense should give None, not crash
+    print("Zürich-Bern km (approx. 95):", round(haversine_km(47.378, 8.540, 46.949, 7.439), 1))
+    print("00d01:12:00 ->", dauer_in_minuten("00d01:12:00"), "minutes (expected 72)")

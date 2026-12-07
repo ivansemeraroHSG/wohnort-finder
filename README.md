@@ -1,18 +1,18 @@
 # Wohnort-Finder
 
-Gruppenprojekt im Kurs *Fundamentals and Methods of Computer Science*, HSG, HS 2026.
+Group project in the course *Fundamentals and Methods of Computer Science*, HSG, autumn semester 2026.
 
 ## Problem
 
-Wer einen Job in Zürich hat, fragt sich: Lohnt es sich, nach Zug oder Schwyz zu ziehen? Tiefe Steuern heissen nicht automatisch günstig wohnen, denn in Steuerparadiesen sind die Mieten oft hoch. Ob sich ein Umzug lohnt, hängt vom eigenen Einkommen, Haushalt und Arbeitsweg ab und lässt sich nicht im Kopf ausrechnen.
+Anyone with a job in Zürich asks themselves: is it worth moving to Zug or Schwyz? Low taxes don't automatically mean cheap living, because in tax havens the rents are often high. Whether a move pays off depends on your own income, household and commute and cannot be worked out in your head.
 
-Der Wohnort-Finder rechnet für die eigene Situation die **Gesamtkosten pro Jahr** (Steuern + 12 × Miete + Pendeln) aller 2'110 Gemeinden aus und vergleicht sie mit dem heutigen Wohnort. Aus den Bewertungen der Nutzerin lernt ein Machine-Learning-Modell, welche Gemeinden zu ihr passen.
+For your own situation, the Wohnort-Finder calculates the **total costs per year** (taxes + 12 × rent + commuting) of all 2,110 municipalities and compares them with the current home. From the user's ratings, a machine learning model learns which municipalities suit her.
 
-## Online-Version
+## Online version
 
-_Link zu Streamlit Community Cloud folgt._
+_Link to Streamlit Community Cloud to follow._
 
-## Lokal starten
+## Run locally
 
 ```
 python -m venv ~/venvs/wohnort
@@ -21,67 +21,67 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Die Datenbank `data/wohnort.db` liegt schon im Projekt. Nur wer sie aus den Rohdaten neu bauen will:
+The database `data/wohnort.db` is already in the project. Only if you want to rebuild it from the raw data:
 
 ```
-python scripts/grenzen_aufbereiten.py    # Gemeindegrenzen auf Stand 2026
-python scripts/build_db.py               # baut data/wohnort.db
+python scripts/grenzen_aufbereiten.py    # municipal boundaries as of 2026
+python scripts/build_db.py               # builds data/wohnort.db
 ```
 
-Für Auto und Velo braucht die App einen Schlüssel von openrouteservice in `.streamlit/secrets.toml` (`ORS_KEY = "..."`). Ohne Schlüssel schätzt sie die Zeiten aus der Luftlinie.
+For car and bike the app needs a key from openrouteservice in `.streamlit/secrets.toml` (`ORS_KEY = "..."`). Without a key it estimates the times from the straight-line distance.
 
-## Aufbau
+## Structure
 
-| Datei | Inhalt |
+| File | Content |
 | --- | --- |
-| `app.py` | Streamlit-Oberfläche: Eingaben, Bewerten, Ergebnis |
-| `data.py` | Zugriff auf die SQLite-Datenbank, feste Kostenwerte |
-| `api.py` | swisstopo, transport.opendata.ch und openrouteservice; Pendelzeit und Pendelkosten |
-| `model.py` | k-means (Auswahl zum Bewerten) und logistische Regression (was passt zu mir?) |
-| `charts.py` | Grafiken mit matplotlib |
-| `style.css` | Aussehen der eigenen HTML-Bausteine (Schrittanzeige, Karten, Tabellen) |
-| `scoring.py` | Gesamtkosten pro Gemeinde |
-| `scripts/grenzen_aufbereiten.py` | passt die Gemeindegrenzen an die Gemeinden 2026 an |
-| `scripts/build_db.py` | baut die Datenbank aus `data/raw/` |
-| `scripts/steuern_laden.py` | hat die Steuerdaten einmalig von der ESTV geladen |
-| `scripts/pendel_kalibrieren.py` | bestimmt die Schätzformel für die ÖV-Zeit |
+| `app.py` | Streamlit interface: inputs, rating, result |
+| `data.py` | Access to the SQLite database, fixed cost values |
+| `api.py` | swisstopo, transport.opendata.ch and openrouteservice; commute time and commute costs |
+| `model.py` | k-means (selection for rating) and logistic regression (what suits me?) |
+| `charts.py` | Charts with matplotlib |
+| `style.css` | Look of our own HTML building blocks (step indicator, cards, tables) |
+| `scoring.py` | Total costs per municipality |
+| `scripts/grenzen_aufbereiten.py` | adapts the municipal boundaries to the municipalities 2026 |
+| `scripts/build_db.py` | builds the database from `data/raw/` |
+| `scripts/steuern_laden.py` | loaded the tax data once from the ESTV |
+| `scripts/pendel_kalibrieren.py` | determines the estimation formula for the public transport time |
 
-## Datenquellen
+## Data sources
 
-Alle Daten sind öffentlich und kostenlos. Die Originaldateien liegen unverändert in `data/raw/`. Details zu jeder Datei und zu den Kostenansätzen: `data/raw/QUELLEN.md`.
+All data is public and free. The original files are stored unchanged in `data/raw/`. Details on each file and on the cost assumptions: `data/raw/QUELLEN.md`.
 
-| Daten | Quelle | Verwendung |
+| Data | Source | Use |
 | --- | --- | --- |
-| Gemeindeliste mit Kanton und Gemeindetyp | BFS, Amtliches Gemeindeverzeichnis, Stand 01.01.2026 | Liste der 2'110 Gemeinden |
-| Einkommenssteuer (Bund, Kanton, Gemeinde) | ESTV Steuerrechner, Steuerjahr 2026 | Steuern pro Gemeinde, 3 Haushaltstypen, 6 Einkommen |
-| Durchschnittliche Miete nach Kanton und nach Gemeindetyp | BFS, Strukturerhebung, Daten 2024 | Schätzung der Miete pro Gemeinde |
-| Generalisierte Gemeindegrenzen | BFS, Stand 01.01.2025, angepasst auf 2026 | Koordinaten der Gemeinden |
-| Adresssuche | swisstopo SearchServer (live) | Koordinaten des Arbeitsorts |
-| ÖV-Verbindungen | transport.opendata.ch (live) | ÖV-Zeit für die 50 nächsten Gemeinden und alle Gemeinden, die die App zeigt |
-| Fahrzeit Auto und Velo | openrouteservice, Matrix-API (live) | Auto- und Velozeit, Strassen-km |
-| Preise Strecken-Abo und GA | Alliance SwissPass, Tarif T650 (01.06.2026) | ÖV-Kosten pro Jahr |
-| Kilometerkosten Auto | TCS 2026 | Autokosten pro Jahr |
+| List of municipalities with canton and municipality type | BFS, official register of municipalities, as of 01.01.2026 | List of the 2,110 municipalities |
+| Income tax (federal, cantonal, municipal) | ESTV tax calculator, tax year 2026 | Taxes per municipality, 3 household types, 6 incomes |
+| Average rent by canton and by municipality type | BFS, structural survey, data 2024 | Estimate of the rent per municipality |
+| Generalised municipal boundaries | BFS, as of 01.01.2025, adapted to 2026 | Coordinates of the municipalities |
+| Address search | swisstopo SearchServer (live) | Coordinates of the workplace |
+| Public transport connections | transport.opendata.ch (live) | Public transport time for the 50 nearest municipalities and all municipalities the app shows |
+| Travel time car and bike | openrouteservice, Matrix API (live) | Car and bike time, road km |
+| Prices route pass and GA | Alliance SwissPass, tariff T650 (01.06.2026) | Public transport costs per year |
+| Cost per kilometre car | TCS 2026 | Car costs per year |
 
-**Wie wir rechnen**
+**How we calculate**
 
-- **Steuern:** In der Datenbank stehen 6 Einkommensstufen. Für ein Einkommen dazwischen rechnet `data.get_tax()` mit einem Dreisatz.
-- **Mieten:** Das BFS veröffentlicht keine Mieten pro Gemeinde. Wir schätzen: Kantonsmiete × (Miete des Gemeindetyps / Miete Schweiz).
-- **Pendelzeit:** ÖV live aus dem Fahrplan (Montag 07:30) plus 5 Minuten zur Haltestelle, für die 50 nächsten Gemeinden, die 10 zum Bewerten und die Top 10; alle anderen aus der Luftlinie geschätzt. Auto und Velo von openrouteservice.
-- **Pendelkosten:** ÖV je nach gewähltem Abo: Jahres- oder Monats-Strecken-Abo aus einer Preistabelle, GA oder 0 CHF, wenn das GA schon da ist. Auto = km × 2 × Bürotage × 46 Wochen × 74 Rp. (bzw. 28 Rp., wenn das Auto schon da ist). Velo = 0 CHF. Pro Gemeinde zählt das günstigste Verkehrsmittel, das in die maximale Pendelzeit passt.
+- **Taxes:** The database contains 6 income levels. For an income in between, `data.get_tax()` uses the rule of three.
+- **Rents:** The BFS does not publish rents per municipality. We estimate: cantonal rent × (rent of the municipality type / rent Switzerland).
+- **Commute time:** Public transport live from the timetable (Monday 07:30) plus 5 minutes to the stop, for the 50 nearest municipalities, the 10 for rating and the top 10; all others estimated from the straight-line distance. Car and bike from openrouteservice.
+- **Commuting costs:** Public transport depending on the chosen pass: annual or monthly route pass from a price table, GA, or 0 CHF if the GA already exists. Car = km × 2 × office days × 46 weeks × 74 Rp. (or 28 Rp. if the car already exists). Bike = 0 CHF. For each municipality the cheapest means of transport that fits into the maximum commute time counts.
 
-## Machine Learning
+## Machine learning
 
-Wir nutzen scikit-learn mit zwei Lernarten aus dem Kurs:
+We use scikit-learn with two learning types from the course:
 
-1. **Clustering (k-means):** Die Gemeinden innerhalb der maximalen Pendelzeit werden nach Steuern, Miete, Pendelkosten und Pendelzeit in 10 Gruppen eingeteilt. Aus jeder Gruppe zeigt die App die Gemeinde, die am nächsten beim Gruppenzentrum liegt. So bewertet die Nutzerin möglichst unterschiedliche Gemeinden.
-2. **Klassifikation (logistische Regression):** Die Nutzerin bewertet die Gemeinden mit «gefällt» (1) oder «gefällt nicht» (0). Das Modell lernt daraus und sagt für alle Gemeinden voraus, wie wahrscheinlich sie ihr gefallen («Passt zu dir in %»). Die Beträge der Koeffizienten zeigen, wie wichtig ihr Steuern, Miete, Pendelkosten und Pendelzeit sind, das Vorzeichen die Richtung (z. B. «tiefe Steuern»).
+1. **Clustering (k-means):** The municipalities within the maximum commute time are divided into 10 groups by taxes, rent, commuting costs and commute time. From each group the app shows the municipality closest to the group centre. This way the user rates municipalities that are as different as possible.
+2. **Classification (logistic regression):** The user rates the municipalities with «like» (1) or «don't like» (0). The model learns from this and predicts for all municipalities how likely she is to like them («Matches you in %»). The absolute values of the coefficients show how important taxes, rent, commuting costs and commute time are to her, the sign shows the direction (e.g. «low taxes»).
 
-Vor dem Training werden die Merkmale standardisiert (`StandardScaler`), damit Frankenbeträge und Minuten vergleichbar sind. Unter 6 Bewertungen oder ohne mindestens ein «gefällt» und ein «gefällt nicht» trainiert die App kein Modell und sortiert nur nach Kosten.
+Before training, the features are standardised (`StandardScaler`) so that franc amounts and minutes are comparable. With fewer than 6 ratings or without at least one «like» and one «don't like» the app trains no model and sorts by costs only.
 
-## Einsatz von GenAI
+## Use of GenAI
 
-_Welche Tools, wofür, was wir selbst geprüft haben. Der KI-generierte Code ist in jeder Datei oben gekennzeichnet.
+_Which tools, for what, what we checked ourselves. The AI-generated code is marked at the top of each file.
 
 ## Team
 
-_Namen und Arbeitspakete._
+_Names and work packages._

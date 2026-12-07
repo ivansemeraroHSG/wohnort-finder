@@ -1,5 +1,5 @@
 """
-steuern_laden.py lädt die Steuerbelastung aller Gemeinden vom ESTV-Steuerrechner (einmalig)
+steuern_laden.py loads the tax burden of all municipalities from the ESTV tax calculator (once)
 """
 
 import time
@@ -12,20 +12,20 @@ URL = "https://swisstaxcalculator.estv.admin.ch/delegate/ost-integration/v1/maps
 STEUERJAHR = 2026
 ZIEL = Path(__file__).resolve().parent.parent / "data" / "raw" / "steuern_2026.csv"
 
-# Nummer des Haushaltstyps im ESTV-Formular -> unser Name
+# Number of the household type in the ESTV form -> our name
 HAUSHALTE = {1: "ledig", 5: "verheiratet", 7: "verheiratet_2_kinder"}
 
-# Bruttoarbeitseinkommen in CHF; für Werte dazwischen rechnet die App mit einem Dreisatz
+# Gross employment income in CHF; for values in between the app uses the rule of three
 EINKOMMEN = [50_000, 75_000, 100_000, 150_000, 200_000, 300_000]
 
-PAUSE_SEK = 2  # inoffizielle Schnittstelle, darum bewusst langsam abfragen
+PAUSE_SEK = 2  # unofficial interface, so we deliberately query slowly
 
 
 def abfragen(haushalt_nr, einkommen):
-    """Steuerbelastung aller Gemeinden für einen Haushaltstyp und ein Einkommen."""
-    # Felder wie die Webseite sie beim geografischen Vergleich sendet
-    # confession 5 = keine Konfession, also ohne Kirchensteuer
-    # Pro Abfrage ist nur ein Einkommen möglich, mehrere führen zu einem Serverfehler
+    """Tax burden of all municipalities for one household type and one income."""
+    # Fields as the website sends them for the geographical comparison
+    # confession 5 = no denomination, i.e. without church tax
+    # Only one income is possible per query, several lead to a server error
     anfrage = {
         "massExportModelId": haushalt_nr,
         "belastungsVergleich": 2,
@@ -41,7 +41,7 @@ def abfragen(haushalt_nr, einkommen):
         "considerMaximumExposureLimit": False,
         "investmentIncome": None,
     }
-    # POST statt GET, weil die Webseite die Anfrage als JSON schickt (wie bei openrouteservice)
+    # POST instead of GET because the website sends the request as JSON (as with openrouteservice)
     antwort = requests.post(URL, json=anfrage, timeout=60)
     antwort.raise_for_status()
     return antwort.json()["data"]
@@ -64,4 +64,4 @@ for haushalt_nr, haushalt in HAUSHALTE.items():
 
 steuern = pd.DataFrame(zeilen)
 steuern.to_csv(ZIEL, index=False)
-print(f"Fertig: {len(steuern)} Zeilen gespeichert in {ZIEL}")
+print(f"Done: {len(steuern)} rows saved in {ZIEL}")
