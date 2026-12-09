@@ -1,7 +1,7 @@
 """
 app.py Streamlit interface of the Wohnort-Finder (work package 5)
-AI note: Created with Claude (Anthropic), reviewed and adapted by the team.
-The HTML building blocks (step indicator, cards, tables) and their design in style.css -> Claude was partly used for this.
+AI note: Claude (Anthropic) helped us structuring the code and troubleshoot -> reviewed and adapted by the team
+The HTML building blocks (step indicator, cards, tables) and their design in style.css -> Claude was partly used for this
 
 Flow in four steps:
 1. Your situation:   income, household, flat, current home, workplace

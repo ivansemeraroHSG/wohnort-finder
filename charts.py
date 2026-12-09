@@ -1,6 +1,6 @@
 """
 charts.py Charts of the Wohnort-Finder (work package 4)
-AI note: Created with Claude (Anthropic), reviewed and adapted by the team.
+AI note: Claude (Anthropic) helped us structuring the code and troubleshoot -> reviewed and adapted by the team
 Colours and design match the design of the app, which was partly created with Claude.
 
 All charts with matplotlib. Each function returns a figure,

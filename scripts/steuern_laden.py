@@ -1,5 +1,7 @@
 """
 steuern_laden.py loads the tax burden of all municipalities from the ESTV tax calculator (once)
+AI note: The ESTV offers no official API. Claude (Anthropic) found the unofficial interface
+behind the ESTV tax calculator website and helped set up the request fields -> reviewed and run by the team
 """
 
 import time

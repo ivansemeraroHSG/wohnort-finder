@@ -1,3 +1,6 @@
+
+# AI-Note: This file (README.md) was created by Claude and reviewed by the team
+
 # Wohnort-Finder
 
 Group project in the course *Fundamentals and Methods of Computer Science*, HSG, autumn semester 2026.
@@ -10,7 +13,7 @@ For your own situation, the Wohnort-Finder calculates the **total costs per year
 
 ## Online version
 
-_Link to Streamlit Community Cloud to follow._
+https://wohnort-finder-nxneawrccfyd3vs6d9ymue.streamlit.app 
 
 ## Run locally
 
@@ -80,8 +83,8 @@ Before training, the features are standardised (`StandardScaler`) so that franc 
 
 ## Use of GenAI
 
-_Which tools, for what, what we checked ourselves. The AI-generated code is marked at the top of each file.
+We used Claude as an aid in three ways. First, for the design: Claude wrote large parts of the CSS for our layout, which we then adjusted. Second, to generate and review code: it helped us write and simplify functions and pointed out bugs.
+Third, finding the tax data. The Federal Tax Administration has no public API, only a tax calculator website. We couldn't find a way to get data for all 2,110 municipalities. Claude showed us that the website loads its map from an internal interface, and which fields the request needs. But we checked everything ourselves
 
-## Team
-
-_Names and work packages._
+## Tools
+For collaboration we used GitHub as well as Jira Project Management to keep track of the outstanding tasks and deliverables

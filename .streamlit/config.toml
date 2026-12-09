@@ -1,8 +1,8 @@
 # Look of the app: Swiss graphic design, white, black and one red (colours as in style.css).
-# Design by Ivan, partly developed with Claude (Anthropic).
+# Design by Ivan
 [theme]
 base = "light"
-primaryColor = "#d52b1e"            # red for main buttons and sliders
+primaryColor = "#d52b1e"        
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#f2f2f2"
 textColor = "#111111"
